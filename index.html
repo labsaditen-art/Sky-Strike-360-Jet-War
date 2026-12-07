@@ -174,7 +174,7 @@
 
     <div id="menuScreen" class="menu-screen">
         <h1 id="menuTitle">SKY STRIKE</h1>
-        <p id="menuSubtitle">Destroy enemies to collect random Coins, Shields, and Attack Power items! Upgrade permanently in the Hangar.</p>
+        <p id="menuSubtitle">Destroy enemies to rarely find rare Coins, Shields, and Attack Power items! Upgrade permanently in the Hangar.</p>
         
         <div class="stat-box" style="margin-bottom: 15px; font-size: 1.1rem; border-color: gold;">
             Total Coins: <span id="totalCoinsDisplay" style="color: gold;">0</span> 🪙
@@ -457,7 +457,6 @@
             startBackgroundMusic();
         }
 
-        // Attach reliable Mobile & Desktop Event Listeners
         const startBtn = document.getElementById('startBtn');
         startBtn.addEventListener('click', startGame);
         startBtn.addEventListener('touchstart', startGame, { passive: false });
@@ -492,14 +491,17 @@
             document.getElementById('menuScreen').style.display = 'flex';
         }
 
+        // Rare Drop Logic: Only 18% chance to drop an item, making it very rare and exciting!
         function spawnRandomDrop(x, y) {
-            let rand = Math.random();
-            if (rand < 0.55) {
-                powerUps.push({ x: x, y: y, vy: 2.5, type: 'coin', size: 14 });
-            } else if (rand < 0.78) {
-                powerUps.push({ x: x, y: y, vy: 2.5, type: 'power', size: 16 });
-            } else {
-                powerUps.push({ x: x, y: y, vy: 2.5, type: 'shield', size: 16 });
+            if (Math.random() < 0.18) {
+                let rand = Math.random();
+                if (rand < 0.60) {
+                    powerUps.push({ x: x, y: y, vy: 2.2, type: 'coin', size: 14 });
+                } else if (rand < 0.85) {
+                    powerUps.push({ x: x, y: y, vy: 2.2, type: 'power', size: 16 });
+                } else {
+                    powerUps.push({ x: x, y: y, vy: 2.2, type: 'shield', size: 16 });
+                }
             }
         }
 
@@ -664,7 +666,7 @@
                 if (dist < player.size + p.size) {
                     playPickupSound(p.type);
                     if (p.type === 'coin') {
-                        savedData.coins += 5 * savedData.coinBonusLevel;
+                        savedData.coins += 10 * savedData.coinBonusLevel;
                         score += 50;
                     } else if (p.type === 'shield') {
                         shieldEndTime = now + 10000;
@@ -680,266 +682,4 @@
                 }
             }
 
-            for (let i = enemyBullets.length - 1; i >= 0; i--) {
-                let eb = enemyBullets[i];
-                eb.x += eb.vx;
-                eb.y += eb.vy;
-
-                let distToPlayer = Math.hypot(player.x - eb.x, player.y - eb.y);
-                if (distToPlayer < player.size * 0.7 + eb.size) {
-                    enemyBullets.splice(i, 1);
-                    if (now >= shieldEndTime) {
-                        damagePlayer(15);
-                    }
-                    continue;
-                }
-
-                if (eb.y > canvas.height || eb.y < 0 || eb.x < 0 || eb.x > canvas.width) {
-                    enemyBullets.splice(i, 1);
-                }
-            }
-
-            if (boss) {
-                boss.x += boss.vx;
-                if (boss.x < boss.size || boss.x > canvas.width - boss.size) {
-                    boss.vx *= -1;
-                }
-
-                boss.shootTimer++;
-                let shootInterval = boss.isSupreme ? 25 : 40;
-                if (boss.shootTimer > shootInterval) {
-                    let angle = Math.atan2(player.y - boss.y, player.x - boss.x);
-                    enemyBullets.push({ x: boss.x, y: boss.y, vx: Math.cos(angle) * 5, vy: Math.sin(angle) * 5, size: boss.isSupreme ? 8 : 6 });
-                    if (boss.isSupreme) {
-                        enemyBullets.push({ x: boss.x - 30, y: boss.y, vx: Math.cos(angle - 0.2) * 5, vy: Math.sin(angle - 0.2) * 5, size: 7 });
-                        enemyBullets.push({ x: boss.x + 30, y: boss.y, vx: Math.cos(angle + 0.2) * 5, vy: Math.sin(angle + 0.2) * 5, size: 7 });
-                    }
-                    boss.shootTimer = 0;
-                }
-            }
-
-            for (let i = enemies.length - 1; i >= 0; i--) {
-                let en = enemies[i];
-                en.x += en.vx;
-                en.y += en.vy;
-
-                en.shootTimer++;
-                if (en.shootTimer > 95) {
-                    let angle = Math.atan2(player.y - en.y, player.x - en.x);
-                    enemyBullets.push({
-                        x: en.x,
-                        y: en.y,
-                        vx: Math.cos(angle) * 4,
-                        vy: Math.sin(angle) * 4,
-                        size: 5
-                    });
-                    en.shootTimer = 0;
-                }
-
-                let distToPlayer = Math.hypot(player.x - en.x, player.y - en.y);
-                if (distToPlayer < player.size + en.size - 10) {
-                    enemies.splice(i, 1);
-                    playExplosionSound();
-                    if (now >= shieldEndTime) {
-                        damagePlayer(25);
-                    }
-                    continue;
-                }
-
-                for (let j = bullets.length - 1; j >= 0; j--) {
-                    let b = bullets[j];
-                    let distToBullet = Math.hypot(b.x - en.x, b.y - en.y);
-                    if (distToBullet < en.size + b.size) {
-                        bullets.splice(j, 1);
-                        en.hp -= b.damage;
-                        if (en.hp <= 0) {
-                            spawnRandomDrop(en.x, en.y);
-                            enemies.splice(i, 1);
-                            playExplosionSound();
-                            score += 100 * currentLevel;
-                        }
-                        break;
-                    }
-                }
-
-                if (en.y > canvas.height + 50 || en.x < -100 || en.x > canvas.width + 100) {
-                    enemies.splice(i, 1);
-                }
-            }
-
-            document.getElementById('levelVal').innerText = currentLevel;
-            document.getElementById('hpVal').innerText = Math.max(0, player.health);
-            document.getElementById('scoreVal').innerText = score;
-            document.getElementById('coinVal').innerText = savedData.coins;
-        }
-
-        function damagePlayer(amount) {
-            player.health -= amount;
-            if (player.health <= 0) {
-                playExplosionSound();
-                endGame(false);
-            }
-        }
-
-        function draw() {
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-            if (gameState === 'PLAYING') {
-                let now = Date.now();
-                let isShieldActive = now < shieldEndTime;
-                let isPowerActive = now < powerEndTime;
-
-                ctx.save();
-                ctx.translate(player.x, player.y);
-                let jetColor = isPowerActive ? '#ffaa00' : '#00f2fe';
-                ctx.shadowBlur = 15;
-                ctx.shadowColor = jetColor;
-
-                ctx.fillStyle = jetColor;
-                ctx.beginPath();
-                ctx.moveTo(0, -player.size * 1.3);
-                ctx.lineTo(-player.size, player.size * 0.8);
-                ctx.lineTo(-player.size * 0.3, player.size * 0.4);
-                ctx.lineTo(0, player.size * 0.7);
-                ctx.lineTo(player.size * 0.3, player.size * 0.4);
-                ctx.lineTo(player.size, player.size * 0.8);
-                ctx.closePath();
-                ctx.fill();
-
-                ctx.fillStyle = '#ffffff';
-                ctx.beginPath();
-                ctx.moveTo(0, -player.size * 0.7);
-                ctx.lineTo(-player.size * 0.2, 0);
-                ctx.lineTo(player.size * 0.2, 0);
-                ctx.closePath();
-                ctx.fill();
-
-                ctx.fillStyle = '#ff5500';
-                ctx.beginPath();
-                ctx.moveTo(-player.size * 0.3, player.size * 0.6);
-                ctx.lineTo(0, player.size + 18 + Math.random() * 12);
-                ctx.lineTo(player.size * 0.3, player.size * 0.6);
-                ctx.closePath();
-                ctx.fill();
-
-                if (isShieldActive) {
-                    ctx.strokeStyle = '#00f2fe';
-                    ctx.lineWidth = 3;
-                    ctx.shadowColor = '#00f2fe';
-                    ctx.shadowBlur = 20;
-                    ctx.beginPath();
-                    ctx.arc(0, 0, player.size * 1.5, 0, Math.PI * 2);
-                    ctx.stroke();
-                }
-
-                ctx.restore();
-
-                for (let p of powerUps) {
-                    ctx.save();
-                    ctx.translate(p.x, p.y);
-                    ctx.shadowBlur = 12;
-                    if (p.type === 'coin') {
-                        ctx.fillStyle = '#ffd700';
-                        ctx.shadowColor = '#ffd700';
-                        ctx.beginPath();
-                        ctx.arc(0, 0, p.size, 0, Math.PI * 2);
-                        ctx.fill();
-                        ctx.fillStyle = '#000';
-                        ctx.font = 'bold 12px sans-serif';
-                        ctx.textAlign = 'center';
-                        ctx.textBaseline = 'middle';
-                        ctx.fillText('$', 0, 1);
-                    } else if (p.type === 'shield') {
-                        ctx.fillStyle = '#00aaff';
-                        ctx.shadowColor = '#00aaff';
-                        ctx.beginPath();
-                        ctx.arc(0, 0, p.size, 0, Math.PI * 2);
-                        ctx.fill();
-                        ctx.fillStyle = '#fff';
-                        ctx.font = 'bold 12px sans-serif';
-                        ctx.textAlign = 'center';
-                        ctx.textBaseline = 'middle';
-                        ctx.fillText('S', 0, 1);
-                    } else if (p.type === 'power') {
-                        ctx.fillStyle = '#ff6600';
-                        ctx.shadowColor = '#ff6600';
-                        ctx.beginPath();
-                        ctx.arc(0, 0, p.size, 0, Math.PI * 2);
-                        ctx.fill();
-                        ctx.fillStyle = '#fff';
-                        ctx.font = 'bold 12px sans-serif';
-                        ctx.textAlign = 'center';
-                        ctx.textBaseline = 'middle';
-                        ctx.fillText('P', 0, 1);
-                    }
-                    ctx.restore();
-                }
-
-                ctx.shadowBlur = 8;
-                ctx.shadowColor = isPowerActive ? '#ffaa00' : '#00ffff';
-                ctx.fillStyle = isPowerActive ? '#ffdd44' : '#ffffff';
-                for (let b of bullets) {
-                    ctx.beginPath();
-                    ctx.arc(b.x, b.y, b.size, 0, Math.PI * 2);
-                    ctx.fill();
-                }
-
-                ctx.shadowColor = '#ff0055';
-                ctx.fillStyle = '#ff0055';
-                for (let eb of enemyBullets) {
-                    ctx.beginPath();
-                    ctx.arc(eb.x, eb.y, eb.size, 0, Math.PI * 2);
-                    ctx.fill();
-                }
-
-                if (boss) {
-                    ctx.save();
-                    ctx.translate(boss.x, boss.y);
-                    ctx.shadowBlur = 25;
-                    ctx.shadowColor = boss.isSupreme ? '#ff0033' : '#ff9900';
-                    ctx.fillStyle = boss.isSupreme ? '#ff0033' : '#ff9900';
-                    ctx.beginPath();
-                    ctx.moveTo(0, boss.size);
-                    ctx.lineTo(-boss.size * 1.2, -boss.size * 0.8);
-                    ctx.lineTo(0, -boss.size);
-                    ctx.lineTo(boss.size * 1.2, -boss.size * 0.8);
-                    ctx.closePath();
-                    ctx.fill();
-                    ctx.restore();
-
-                    ctx.shadowBlur = 0;
-                    ctx.fillStyle = 'rgba(255,255,255,0.2)';
-                    ctx.fillRect(canvas.width / 6, 65, (canvas.width * 4) / 6, 14);
-                    ctx.fillStyle = boss.isSupreme ? '#ff0033' : '#ff9900';
-                    ctx.fillRect(canvas.width / 6, 65, ((canvas.width * 4) / 6) * (boss.health / boss.maxHealth), 14);
-                }
-
-                ctx.shadowBlur = 10;
-                ctx.shadowColor = '#ff3366';
-                for (let en of enemies) {
-                    ctx.save();
-                    ctx.translate(en.x, en.y);
-                    ctx.fillStyle = '#ff3366';
-                    ctx.beginPath();
-                    ctx.moveTo(0, en.size);
-                    ctx.lineTo(-en.size, -en.size * 0.7);
-                    ctx.lineTo(0, -en.size * 0.3);
-                    ctx.lineTo(en.size, -en.size * 0.7);
-                    ctx.closePath();
-                    ctx.fill();
-                    ctx.restore();
-                }
-                ctx.shadowBlur = 0;
-            }
-        }
-
-        function loop() {
-            update();
-            draw();
-            requestAnimationFrame(loop);
-        }
-
-        loop();
-    </script>
-</body>
-</html>
+            for (let
