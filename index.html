@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ultimate Jet Air War - Time Progressive Edition</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: #03030b;
+            color: white;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            text-align: center;
+            overflow: hidden;
+            touch-action: none;
+        }
+        #game-header {
+            display: flex;
+            justify-content: space-around;
+            background: #111122;
+            padding: 8px;
+            font-size: 12px;
+            font-weight: bold;
+            border-bottom: 2px solid #00ffcc;
+        }
+        #game-container {
+            position: relative;
+            width: 100vw;
+            height: 60vh;
+            background: linear-gradient(to bottom, #07071c, #161633);
+            overflow: hidden;
+        }
+        .player-jet {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 50px;
+            height: 65px;
+            background: #00ffcc;
+            clip-path: polygon(50% 0%, 75% 20%, 95% 60%, 100% 85%, 80% 70%, 50% 90%, 20% 70%, 0% 85%, 5% 60%, 25% 20%);
+            box-shadow: 0 0 15px #00ffcc;
+            z-index: 5;
+        }
+        .shield-ring {
+            position: absolute;
+            top: -10px;
+            left: -10px;
+            width: 70px;
+            height: 85px;
+            border: 3px dashed #00ffff;
+            border-radius: 50%;
+            animation: spin 3s linear infinite;
+            display: none;
+            z-index: 6;
+        }
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+
+        .bullet {
+            position: absolute;
+            width: 6px;
+            height: 18px;
+            background: #ffff00;
+            box-shadow: 0 0 8px #ffff00;
+            z-index: 4;
+        }
+        .enemy-jet {
+            position: absolute;
+            width: 50px;
+            height: 65px;
+            background: #ff3333;
+            clip-path: polygon(50% 100%, 75% 80%, 95% 40%, 100% 15%, 80% 30%, 50% 10%, 20% 30%, 0% 15%, 5% 40%, 25% 80%);
+            box-shadow: 0 0 15px #ff3333;
+            z-index: 4;
+        }
+        .enemy-bullet {
+            position: absolute;
+            width: 6px;
+            height: 16px;
+            background: #ff00ff;
+            box-shadow: 0 0 8px #ff00ff;
+            z-index: 4;
+        }
+        .boss-jet {
+            position: absolute;
+            width: 110px;
+            height: 90px;
+            background: #ff0066;
+            clip-path: polygon(50% 100%, 75% 85%, 90% 60%, 100% 30%, 80% 20%, 65% 40%, 50% 15%, 35% 40%, 20% 20%, 0% 30%, 10% 60%, 25% 85%);
+            box-shadow: 0 0 30px #ff0066;
+            z-index: 6;
+        }
+        .drop-item {
+            position: absolute;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 15px;
+            z-index: 5;
+            box-shadow: 0 0 12px white;
+        }
+        .coin { background: gold; }
+        .health-pack { background: #ff3366; }
+        .shield-pack { background: #00ffff; }
+        .power-pack { background: #ff9900; }
+
+        #boss-health-bar {
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 65%;
+            height: 12px;
+            background: #222;
+            border: 2px solid #fff;
+            border-radius: 6px;
+            display: none;
+            overflow: hidden;
+            z-index: 8;
+        }
+        #boss-health-fill {
+            width: 100%;
+            height: 100%;
+            background: #ff3333;
+            transition: width 0.1s linear;
+        }
+
+        #shop-panel {
+            background: #111122;
+            padding: 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            border-top: 2px solid #00ffcc;
+            font-size: 11px;
+        }
+        .shop-row {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+        }
+        .upgrade-btn {
+            background: #00ffcc;
+            color: #000;
+            border: none;
+            padding: 4px 10px;
+            border-radius: 5px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 11px;
+        }
+        .upgrade-btn:active { transform: scale(0.95); }
+
+        #start-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 20;
+            padding: 20px;
+        }
+        button.main-btn {
+            padding: 14px 28px;
+            font-size: 18px;
+            background: #00ffcc;
+            color: #000;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: bold;
+            box-shadow: 0 0 20px rgba(0, 255, 204, 0.7);
+            margin-top: 15px;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-header">
+        <div>ලකුණු: <span id="score">0</span></div>
+        <div>කොයින්: <span id="coins" style="color: gold;">0</span> 🪙</div>
+        <div>හාට්: <span id="hearts" style="color: #ff3333;">❤️❤️❤️</span></div>
+        <div>තත්පර: <span id="time-sec">0</span>s ⏱️</div>
+    </div>
+
+    <div id="game-container">
+        <div id="boss-health-bar"><div id="boss-health-fill"></div></div>
+        <div id="start-screen">
+            <h1 style="color:#00ffcc; margin-bottom:5px;">රියල් ජෙට් ප්‍රහාරක යුද්ධය (Speed Boost)!</h1>
+            <p style="max-width:320px; font-size:13px; color:#ccc;">සෑම තත්පර 10 කට වරක්ම සතුරු ජෙට් යානාවල වේගය වැඩි වේ! තුන් පැත්තකට වෙඩි තබමින්, අප්ග්‍රේඩ් කරමින් සටන් කරන්න.</p>
+            <button class="main-btn" onclick="startGame()">ගේම් එක පටන් ගන්න</button>
+        </div>
+        <div class="player-jet" id="player">
+            <div class="shield-ring" id="shield-ring"></div>
+        </div>
+    </div>
+
+    <div id="shop-panel">
+        <div style="color: #00ffcc; font-weight: bold; font-size: 12px;">⚡ ජෙට් අප්ග්‍රේඩ් මෙනුව (Upgrade Shop) ⚡</div>
+        <div class="shop-row">
+            <div>වෙඩි බලය: <span id="lvl-power" style="color: #ffff00;">1</span> <button class="upgrade-btn" onclick="upgradePower()">අප්ග්‍රේඩ් (<span id="cost-power">50</span>🪙)</button></div>
+            <div>වේගය: <span id="lvl-speed" style="color: #ffff00;">1</span> <button class="upgrade-btn" onclick="upgradeSpeed()">අප්ග්‍රේඩ් (<span id="cost-speed">40</span>🪙)</button></div>
+            <div>ෆයර් රේට්: <span id="lvl-rate" style="color: #ffff00;">1</span> <button class="upgrade-btn" onclick="upgradeRate()">අප්ග්‍රේඩ් (<span id="cost-rate">60</span>🪙)</button></div>
+        </div>
+    </div>
+
+    <script>
+        const container = document.getElementById('game-container');
+        const player = document.getElementById('player');
+        const shieldRing = document.getElementById('shield-ring');
+        const scoreDisplay = document.getElementById('score');
+        const coinsDisplay = document.getElementById('coins');
+        const heartsDisplay = document.getElementById('hearts');
+        const timeDisplay = document.getElementById('time-sec');
+        const startScreen = document.getElementById('start-screen');
+        const bossBar = document.getElementById('boss-health-bar');
+        const bossFill = document.getElementById('boss-health-fill');
+
+        let isPlaying = false;
+        let score = 0, coins = 0, hearts = 3, secondsElapsed = 0;
+        let playerX = window.innerWidth / 2 - 25;
+        let bullets = [], enemies = [], enemyBullets = [], drops = [], boss = null;
+        let enemySpawnRate = 70, enemySpeedBase = 2.5, enemyBulletSpeed = 6, enemyShootFreq = 30, frameCount = 0;
+        let gameInterval, timerInterval, shootInterval;
+
+        let weaponLevel = 1;
+        let bulletSpeedMultiplier = 1;
+        let fireRateInterval = 180;
+        let hasShield = false;
+
+        window.addEventListener('touchmove', (e) => {
+            if (!isPlaying) return;
+            playerX = e.touches[0].clientX - 25;
+            updatePlayerPos();
+        });
+        window.addEventListener('mousemove', (e) => {
+            if (!isPlaying) return;
+            playerX = e.clientX - 25;
+            updatePlayerPos();
+        });
+
+        function updatePlayerPos() {
+            if (playerX < 0) playerX = 0;
+            if (playerX > window.innerWidth - 50) playerX = window.innerWidth - 50;
+            player.style.left = playerX + 'px';
+        }
+
+        function upgradePower() {
+            let cost = weaponLevel * 50;
+            if (coins >= cost) {
+                coins -= cost;
+                weaponLevel++;
+                coinsDisplay.textContent = coins;
+                document.getElementById('lvl-power').textContent = weaponLevel;
+                document.getElementById('cost-power').textContent = weaponLevel * 50;
+            }
+        }
+
+        function upgradeSpeed() {
+            let cost = Math.round(bulletSpeedMultiplier * 40);
+            if (coins >= cost) {
+                coins -= cost;
+                bulletSpeedMultiplier += 0.3;
+                coinsDisplay.textContent = coins;
+                document.getElementById('lvl-speed').textContent = Math.round(bulletSpeedMultiplier * 10) / 10;
+                document.getElementById('cost-speed').textContent = Math.round((bulletSpeedMultiplier + 0.3) * 40);
+            }
+        }
+
+        function upgradeRate() {
+            let cost = 60;
+            if (coins >= cost && fireRateInterval > 80) {
+                coins -= cost;
+                fireRateInterval -= 25;
+                coinsDisplay.textContent = coins;
+                let rLvl = parseInt(document.getElementById('lvl-rate').textContent) + 1;
+                document.getElementById('lvl-rate').textContent = rLvl;
+                
+                clearInterval(shootInterval);
+                shootInterval = setInterval(() => {
+                    if (!isPlaying) return;
+                    spawnTripleDirectionBullets();
+                }, fireRateInterval);
+            }
+        }
+
+        function startGame() {
+            startScreen.style.display = 'none';
+            isPlaying = true;
+            score = 0; coins = 0; hearts = 3; secondsElapsed = 0;
+            weaponLevel = 1; bulletSpeedMultiplier = 1; fireRateInterval = 180; hasShield = false;
+            enemySpawnRate = 70; enemySpeedBase = 2.5; enemyBulletSpeed = 6; enemyShootFreq = 30;
+            
+            scoreDisplay.textContent = score;
+            coinsDisplay.textContent = coins;
+            heartsDisplay.textContent = '❤️❤️❤️';
+            timeDisplay.textContent = secondsElapsed;
+            document.getElementById('lvl-power').textContent = weaponLevel;
+            document.getElementById('lvl-speed').textContent = '1';
+            document.getElementById('lvl-rate').textContent = '1';
+            shieldRing.style.display = 'none';
+            bossBar.style.display = 'none';
+
+            clearEntities();
+
+            gameInterval = requestAnimationFrame(gameLoop);
+            
+            shootInterval = setInterval(() => {
+                if (!isPlaying) return;
+                spawnTripleDirectionBullets();
+            }, fireRateInterval);
+
+            timerInterval = setInterval(() => {
+                secondsElapsed++;
+                timeDisplay.textContent = secondsElapsed;
+
+                if (secondsElapsed % 10 === 0) {
+                    enemySpeedBase += 0.8;       
+                    enemyBulletSpeed += 1.5;     
+                    if (enemySpawnRate > 25) enemySpawnRate -= 8; 
+                }
+
+                if (secondsElapsed % 35 === 0 && !boss) {
+                    spawnBoss();
+                }
+            }, 1000);
+        }
+
+        function clearEntities() {
+            bullets.forEach(b => b.element.remove());
+            enemies.forEach(e => e.element.remove());
+            enemyBullets.forEach(eb => eb.element.remove());
+            drops.forEach(d => d.element.remove());
+            if (boss) { boss.element.remove(); boss = null; }
+            bullets = []; enemies = []; enemyBullets = []; drops = [];
+        }
+
+        function spawnTripleDirectionBullets() {
+            let bx = playerX + 22;
+            let by = container.clientHeight - 70;
+
+            createBullet(bx, by, -10, -14);
+            createBullet(bx, by, 0, -18);
+            createBullet(bx, by, 10, -14);
+
+            if (weaponLevel >= 2) {
+                createBullet(bx, by, -5, -16);
+                createBullet(bx, by, 5, -16);
+            }
+            if (weaponLevel >= 3) {
+                createBullet(bx, by, -15, -10);
+                createBullet(bx, by, 15, -10);
+            }
+        }
+
+        function createBullet(x, y, vx, vy) {
+            const bEl = document.createElement('div');
+            bEl.className = 'bullet';
+            bEl.style.left = x + 'px';
+            bEl.style.top = y + 'px';
+            container.appendChild(bEl);
+            bullets.push({ element: bEl, x: x, y: y, vx: vx, vy: vy });
+        }
+
+        function spawnEnemyGroup() {
+            if (boss) return;
+            let type = Math.floor(Math.random() * 3);
+            let startX = Math.random() * (window.innerWidth - 60);
+
+            if (type === 0) {
+                for (let i = 0; i < 3; i++) {
+                    createSingleEnemy(startX + (i * 50), -70 - (i * 25), 0, enemySpeedBase);
+                }
+            } else if (type === 1) {
+                for (let i = 0; i < 3; i++) {
+                    createSingleEnemy(20 + (i * 45), -60 - (i * 30), enemySpeedBase * 0.8, enemySpeedBase);
+                }
+            } else {
+                for (let i = 0; i < 3; i++) {
+                    createSingleEnemy(window.innerWidth - 70 - (i * 45), -60 - (i * 30), -enemySpeedBase * 0.8, enemySpeedBase);
+                }
+            }
+        }
+
+        function createSingleEnemy(x, y, vx, vy) {
+            const eEl = document.createElement('div');
+            eEl.className = 'enemy-jet';
+            eEl.style.left = x + 'px';
+            eEl.style.top = y + 'px';
+            container.appendChild(eEl);
+            enemies.push({ element: eEl, x: x, y: y, vx: vx, vy: vy });
+        }
+
+        function spawnEnemyBullet(ex, ey, tx, ty) {
+            const ebEl = document.createElement('div');
+            ebEl.className = 'enemy-bullet';
+            ebEl.style.left = ex + 'px';
+            ebEl.style.top = ey + 'px';
+            container.appendChild(ebEl);
+
+            let angle = Math.atan2(ty - ey, tx - ex);
+            let vx = Math.cos(angle) * enemyBulletSpeed;
+            let vy = Math.sin(angle) * enemyBulletSpeed;
+
+            enemyBullets.push({ element: ebEl, x: ex, y: ey, vx: vx, vy: vy });
+        }
+
+        function spawnDrop(x, y) {
+            let rand = Math.random();
+            let type = 'coin';
+            let symbol = '🪙';
+            let className = 'drop-item coin';
+
+            if (rand < 0.18 && hearts < 3) {
+                type = 'health';
+                symbol = '❤️';
+                className = 'drop-item health-pack';
+            } else if (rand > 0.75 && rand < 0.88 && !hasShield) {
+                type = 'shield';
+                symbol = '🛡️';
+                className = 'drop-item shield-pack';
+            } else if (rand >= 0.88) {
+                type = 'power';
+                symbol = '⭐';
+                className = 'drop-item power-pack';
+            }
+
+            const dEl = document.createElement('div');
+            dEl.className = className;
+            dEl.textContent = symbol;
+            dEl.style.left = x + 'px';
+            dEl.style.top = y + 'px';
+            container.appendChild(dEl);
+            drops.push({ element: dEl, x: x, y: y, type: type });
+        }
+
+        function spawnBoss() {
+            enemies.forEach(e => e.element.remove());
+            enemies = [];
+
+            const bEl = document.createElement('div');
+            bEl.className = 'boss-jet';
+            let bx = window.innerWidth / 2 - 55;
+            bEl.style.left = bx + 'px';
+            bEl.style.top = '20px';
+            container.appendChild(bEl);
+
+            let maxHp = 100;
+            boss = {
+                element: bEl,
+                x: bx,
+                y: 20,
+                hp: maxHp,
+                maxHp: maxHp,
+                dir: 4.0
+            };
+            bossBar.style.display = 'block';
+            bossFill.style.width = '100%';
+        }
+
+        function gameLoop() {
+            if (!isPlaying) return;
+
+            frameCount++;
+            if (frameCount % enemySpawnRate === 0 && !boss) {
+                spawnEnemyGroup();
+            }
+
+            if (frameCount % enemyShootFreq === 0 && enemies.length > 0 && !boss) {
+                let randomEnemy = enemies[Math.floor(Math.random() * enemies.length)];
+                spawnEnemyBullet(randomEnemy.x + 22, randomEnemy.y + 30, playerX + 25, container.clientHeight - 40);
+            }
+
+            for (let i = bullets.length - 1; i >= 0; i--) {
+                let b = bullets[i];
+                b.x += b.vx;
+                b.y += (b.vy * bulletSpeedMultiplier);
+                b.element.style.left = b.x + 'px';
+                b.element.style.top = b.y + 'px';
+
+                if (b.y < 0 || b.y > container.clientHeight || b.x < 0 || b.x > window.innerWidth) {
+                    b.element.remove();
+                    bullets.splice(i, 1);
+                    continue;
+                }
+
+                let hitEnemy = false;
+                for (let j = enemies.length - 1; j >= 0; j--) {
+                    let en = enemies[j];
+                    if (b.x > en.x && b.x < en.x + 50 && b.y > en.y && b.y < en.y + 65) {
+                        spawnDrop(en.x + 12, en.y + 20);
+                        en.element.remove();
+                        enemies.splice(j, 1);
+                        hitEnemy = true;
+                        score += 30;
+                        coins += 20;
+                        scoreDisplay.textContent = score;
+                        coinsDisplay.textContent = coins;
+                        break;
+                    }
+                }
+
+                if (hitEnemy) {
+                    b.element.remove();
+                    bullets.splice(i, 1);
+                    continue;
+                }
+
+                if (boss) {
+                    if (b.x > boss.x && b.x < boss.x + 110 && b.y > boss.y && b.y < boss.y + 90) {
+                        boss.hp -= weaponLevel;
+                        let hpPercent = (boss.hp / boss.maxHp) * 100;
+                        bossFill.style.width = Math.max(0, hpPercent) + '%';
+                        b.element.remove();
+                        bullets.splice(i, 1);
+
+                        if (boss.hp <= 0) {
+                            boss.element.remove();
+                            boss = null;
+                            bossBar.style.display = 'none';
+                            score += 500;
+                            coins += 200;
+                            scoreDisplay.textContent = score;
+                            coinsDisplay.textContent = coins;
+                        }
+                        continue;
+                    }
+                }
+            }
+
+            for (let i = enemies.length - 1; i >= 0; i--) {
+                let en = enemies[i];
+                en.x += en.vx;
+                en.y += en.vy;
+                en.element.style.left = en.x + 'px';
+                en.element.style.top = en.y + 'px';
+
+                let pRect = player.getBoundingClientRect();
+                let eRect = en.element.getBoundingClientRect();
+                if (pRect.left < eRect.right && pRect.right > eRect.left && pRect.top < eRect.bottom && pRect.bottom > eRect.top) {
+                    en.element.remove();
+                    enemies.splice(i, 1);
+                    handleHit();
+                    if (!isPlaying) return;
+                    continue;
+                }
+
+                if (en.y > container.clientHeight || en.x < -100 || en.x > window.innerWidth + 100) {
+                    en.element.remove();
+                    enemies.splice(i, 1);
+                }
+            }
+
+            for (let i = drops.length - 1; i >= 0; i--) {
+                let d = drops[i];
+                d.y += 3.5;
+                d.element.style.top = d.y + 'px';
+
+                let pRect = player.getBoundingClientRect();
+                let dRect = d.element.getBoundingClientRect();
+                if (pRect.left < dRect.right && pRect.right > dRect.left && pRect.top < dRect.bottom && pRect.bottom > dRect.top) {
+                    if (d.type === 'coin') {
+                        coins += 25;
+                        coinsDisplay.textContent = coins;
+                    } else if (d.type === 'health' && hearts < 3) {
+                        hearts++;
+                        updateHeartsDisplay();
+                    } else if (d.type === 'shield') {
+                        hasShield = true;
+                        shieldRing.style.display = 'block';
+                    } else if (d.type === 'power') {
+                        coins += 50;
+                        score += 100;
+                        coinsDisplay.textContent = coins;
+                        scoreDisplay.textContent = score;
+                    }
+                    d.element.remove();
+                    drops.splice(i, 1);
+                    continue;
+                }
+
+                if (d.y > container.clientHeight) {
+                    d.element.remove();
+                    drops.splice(i, 1);
+                }
+            }
+
+            for (let i = enemyBullets.length - 1; i >= 0; i--) {
+                let eb = enemyBullets[i];
+                eb.x += eb.vx;
+                eb.y += eb.vy;
+                eb.element.style.left = eb.x + 'px';
+                eb.element.style.top = eb.y + 'px';
+
+                let pRect = player.getBoundingClientRect();
+                let ebRect = eb.element.getBoundingClientRect();
+                if (pRect.left < ebRect.right && pRect.right > ebRect.left && pRect.top < ebRect.bottom && pRect.bottom > ebRect.top) {
+                    eb.element.remove();
+                    enemyBullets.splice(i, 1);
+                    handleHit();
+                    if (!isPlaying) return;
+                    continue;
+                }
+
+                if (eb.y > container.clientHeight || eb.y < 0 || eb.x < 0 || eb.x > window.innerWidth) {
+                    eb.element.remove();
+                    enemyBullets.splice(i, 1);
+                }
+            }
+
+            if (boss) {
+                boss.x += boss.dir;
+                if (boss.x <= 10 || boss.x >= window.innerWidth - 120) boss.dir *= -1;
+                boss.element.style.left = boss.x + 'px';
+
+                if (frameCount % 18 === 0) {
+                    spawnEnemyBullet(boss.x + 25, boss.y + 80, playerX + 10, container.clientHeight - 20);
+                    spawnEnemyBullet(boss.x + 55, boss.y + 80, playerX + 25, container.clientHeight - 20);
+                    spawnEnemyBullet(boss.x + 85, boss.y + 80, playerX + 40, container.clientHeight - 20);
+                }
+            }
+
+            gameInterval = requestAnimationFrame(gameLoop);
+        }
+
+        function handleHit() {
+            if (hasShield) {
+                hasShield = false;
+                shieldRing.style.display = 'none';
+                return;
+            }
+            hearts--;
+            updateHeartsDisplay();
+            if (hearts <= 0) {
+                gameOver();
+            }
+        }
+
+        function updateHeartsDisplay() {
+            if (hearts === 3) heartsDisplay.textContent = '❤️❤️❤️';
+            else if (hearts === 2) heartsDisplay.textContent = '❤️❤️';
+            else if (hearts === 1) heartsDisplay.textContent = '❤️';
+            else heartsDisplay.textContent = '';
+        }
+
+        function gameOver() {
+            isPlaying = false;
+            cancelAnimationFrame(gameInterval);
+            clearInterval(timerInterval);
+            clearInterval(shootInterval);
+
+            bossBar.style.display = 'none';
+            startScreen.style.display = 'flex';
+            startScreen.querySelector('h1').textContent = 'ගේම් එක ඉවරයි!';
+            startScreen.querySelector('p').textContent = `ඔබ ලබාගත් ලකුණු: ${score} | ගත වූ කාලය: ${secondsElapsed} තත්පර\nපරාද වුණා! නැවත උත්සාහ කරන්න.`;
+            startScreen.querySelector('button').textContent = 'නැවත උත්සාහ කරන්න';
+        }
+    </script>
+</body>
+</html>
