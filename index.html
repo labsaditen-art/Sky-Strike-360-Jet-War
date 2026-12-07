@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sky Strike: 360 Jet War</title>
+    <title>Sky Strike: 360 Jet War - Ultimate Boss Edition</title>
     <style>
         body {
             margin: 0;
@@ -22,31 +22,68 @@
         }
         #ui {
             position: absolute;
-            top: 20px;
-            left: 20px;
-            right: 20px;
+            top: 15px;
+            left: 15px;
+            right: 15px;
             display: flex;
             justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
             color: white;
-            font-size: 20px;
+            font-size: 15px;
             font-weight: bold;
             pointer-events: none;
             text-shadow: 0 2px 4px rgba(0,0,0,0.7);
+            z-index: 5;
         }
         .stat-box {
-            background: rgba(0, 0, 0, 0.4);
-            padding: 10px 20px;
-            border-radius: 12px;
-            border: 1px solid rgba(255, 255, 255, 0.1);
+            background: rgba(0, 0, 0, 0.5);
+            padding: 6px 12px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.15);
             backdrop-filter: blur(5px);
         }
-        #startScreen, #gameOverScreen {
+        #shopBar {
+            position: absolute;
+            bottom: 15px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 10px;
+            z-index: 5;
+            width: 95%;
+            max-width: 500px;
+            justify-content: center;
+        }
+        .upgrade-btn {
+            background: linear-gradient(135deg, rgba(0, 198, 255, 0.25), rgba(0, 114, 255, 0.4));
+            border: 1px solid #00f2fe;
+            color: white;
+            padding: 8px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: bold;
+            cursor: pointer;
+            backdrop-filter: blur(5px);
+            text-align: center;
+            flex: 1;
+            transition: 0.2s;
+        }
+        .upgrade-btn:active {
+            transform: scale(0.95);
+        }
+        .upgrade-btn:disabled {
+            opacity: 0.4;
+            border-color: #555;
+            cursor: not-allowed;
+        }
+        #startScreen, #gameOverScreen, #winScreen {
             position: absolute;
             top: 0;
             left: 0;
             width: 100%;
             height: 100%;
-            background: rgba(5, 5, 15, 0.85);
+            background: rgba(5, 5, 15, 0.9);
             display: flex;
             flex-direction: column;
             justify-content: center;
@@ -56,7 +93,7 @@
             backdrop-filter: blur(8px);
         }
         h1 {
-            font-size: 3rem;
+            font-size: 2.8rem;
             color: #00f2fe;
             text-shadow: 0 0 20px rgba(0, 242, 254, 0.5);
             margin-bottom: 10px;
@@ -64,10 +101,10 @@
         }
         p {
             color: #a0a0c0;
-            font-size: 1.1rem;
-            margin-bottom: 30px;
+            font-size: 1rem;
+            margin-bottom: 25px;
             text-align: center;
-            max-width: 400px;
+            max-width: 450px;
             padding: 0 20px;
         }
         .btn {
@@ -85,7 +122,7 @@
         .btn:active {
             transform: scale(0.95);
         }
-        #gameOverScreen {
+        #gameOverScreen, #winScreen {
             display: none;
         }
     </style>
@@ -93,13 +130,27 @@
 <body>
 
     <div id="ui">
+        <div class="stat-box">Lv: <span id="levelVal">1</span>/100</div>
+        <div class="stat-box">HP: <span id="hpVal">100</span>%</div>
         <div class="stat-box">Score: <span id="scoreVal">0</span></div>
         <div class="stat-box">Coins: <span id="coinVal">0</span> 🪙</div>
     </div>
 
+    <div id="shopBar">
+        <button class="upgrade-btn" id="btnFireRate" onclick="buyFireRate()">
+            ⚡ Fire Speed<br><span id="costFire">10</span> 🪙 (Lv.<span id="lvFire">1</span>)
+        </button>
+        <button class="upgrade-btn" id="btnWeapon" onclick="buyWeapon()">
+            🚀 Multi-Shot<br><span id="costWeapon">25</span> 🪙 (Lv.<span id="lvWeapon">1</span>)
+        </button>
+        <button class="upgrade-btn" id="btnHeal" onclick="buyHeal()">
+            🛡️ Repair +50<br>15 🪙
+        </button>
+    </div>
+
     <div id="startScreen">
         <h1>SKY STRIKE</h1>
-        <p>Control your jet, shoot incoming enemies from multiple directions, collect coins, and survive!</p>
+        <p>100 Levels! Defeat Mini-Bosses at the end of each level, survive 10-minute stages, and conquer the Supreme Boss at Level 100!</p>
         <button class="btn" onclick="startGame()">START MISSION</button>
     </div>
 
@@ -107,6 +158,12 @@
         <h1>MISSION FAILED</h1>
         <p>Your jet was destroyed!</p>
         <div class="stat-box" style="margin-bottom: 20px;">Final Score: <span id="finalScore">0</span></div>
+        <button class="btn" onclick="startGame()">TRY AGAIN</button>
+    </div>
+
+    <div id="winScreen">
+        <h1>VICTORY!</h1>
+        <p>You defeated the Supreme Boss and conquered all 100 Levels!</p>
         <button class="btn" onclick="startGame()">PLAY AGAIN</button>
     </div>
 
@@ -126,26 +183,36 @@
         let gameState = 'START';
         let score = 0;
         let coins = 0;
-        let gameTime = 0;
+        let currentLevel = 1;
+        let levelTime = 0; // 600s = 10 mins per level
+
+        // Upgrades state
+        let fireRateLevel = 1;
+        let fireRateCost = 10;
+        let fireDelay = 250;
+
+        let weaponLevel = 1;
+        let weaponCost = 25;
 
         let player = {
             x: canvas.width / 2,
-            y: canvas.height - 100,
-            size: 30,
-            speed: 6,
-            color: '#00f2fe'
+            y: canvas.height - 130,
+            size: 32,
+            speed: 7,
+            health: 100,
+            maxHealth: 100
         };
 
         let bullets = [];
+        let enemyBullets = [];
         let enemies = [];
-        let particles = [];
-        let floatingCoins = [];
-
+        let boss = null; // Can be Mini-Boss or Supreme Boss
         let keys = {};
+        let lastShotTime = 0;
+
         window.addEventListener('keydown', e => keys[e.code] = true);
         window.addEventListener('keyup', e => keys[e.code] = false);
 
-        // Touch controls for mobile
         let touchX = null;
         window.addEventListener('touchmove', e => {
             touchX = e.touches[0].clientX;
@@ -154,37 +221,133 @@
         function startGame() {
             document.getElementById('startScreen').style.display = 'none';
             document.getElementById('gameOverScreen').style.display = 'none';
+            document.getElementById('winScreen').style.display = 'none';
+            
             score = 0;
             coins = 0;
-            gameTime = 0;
-            bullets = [];
-            enemies = [];
-            particles = [];
-            floatingCoins = [];
+            currentLevel = 1;
+            levelTime = 0;
+            
+            fireRateLevel = 1;
+            fireRateCost = 10;
+            fireDelay = 250;
+            
+            weaponLevel = 1;
+            weaponCost = 25;
+
+            player.health = 100;
             player.x = canvas.width / 2;
-            player.y = canvas.height - 100;
+            player.y = canvas.height - 130;
+            
+            bullets = [];
+            enemyBullets = [];
+            enemies = [];
+            boss = null;
             gameState = 'PLAYING';
+            updateShopUI();
+        }
+
+        function buyFireRate() {
+            if (coins >= fireRateCost && fireRateLevel < 10) {
+                coins -= fireRateCost;
+                fireRateLevel++;
+                fireDelay = Math.max(70, 250 - (fireRateLevel * 18));
+                fireRateCost = Math.floor(fireRateCost * 1.6);
+                updateShopUI();
+            }
+        }
+
+        function buyWeapon() {
+            if (coins >= weaponCost && weaponLevel < 3) {
+                coins -= weaponCost;
+                weaponLevel++;
+                weaponCost *= 3;
+                updateShopUI();
+            }
+        }
+
+        function buyHeal() {
+            if (coins >= 15 && player.health < player.maxHealth) {
+                coins -= 15;
+                player.health = Math.min(player.maxHealth, player.health + 50);
+                updateShopUI();
+            }
+        }
+
+        function updateShopUI() {
+            document.getElementById('costFire').innerText = fireRateLevel >= 10 ? 'MAX' : fireRateCost;
+            document.getElementById('lvFire').innerText = fireRateLevel;
+            document.getElementById('btnFireRate').disabled = (coins < fireRateCost || fireRateLevel >= 10);
+
+            document.getElementById('costWeapon').innerText = weaponLevel >= 3 ? 'MAX' : weaponCost;
+            document.getElementById('lvWeapon').innerText = weaponLevel;
+            document.getElementById('btnWeapon').disabled = (coins < weaponCost || weaponLevel >= 3);
+
+            document.getElementById('btnHeal').disabled = (coins < 15 || player.health >= player.maxHealth);
+        }
+
+        // Level Timer (10 mins per level)
+        setInterval(() => {
+            if (gameState === 'PLAYING' && !boss) {
+                levelTime++;
+                if (levelTime >= 600) { 
+                    levelTime = 0;
+                    if (currentLevel < 100) {
+                        spawnBossForCurrentLevel(); // Trigger Mini-Boss or Supreme Boss at the end of level
+                    }
+                }
+            }
+        }, 1000);
+
+        function spawnBossForCurrentLevel() {
+            enemies = []; // Clear normal enemies
+            if (currentLevel === 100) {
+                // Supreme Boss for Level 100 (Massive Health)
+                boss = {
+                    isSupreme: true,
+                    x: canvas.width / 2,
+                    y: 130,
+                    size: 85,
+                    health: 30000,
+                    maxHealth: 30000,
+                    vx: 3.5,
+                    shootTimer: 0
+                };
+            } else {
+                // Mini-Boss for levels 1 to 99
+                boss = {
+                    isSupreme: false,
+                    x: canvas.width / 2,
+                    y: 120,
+                    size: 55,
+                    health: 1500 + (currentLevel * 100),
+                    maxHealth: 1500 + (currentLevel * 100),
+                    vx: 2.5,
+                    shootTimer: 0
+                };
+            }
         }
 
         function spawnEnemy() {
-            let side = Math.floor(Math.random() * 3); // 0: Top, 1: Left, 2: Right
+            if (boss) return;
+            let side = Math.floor(Math.random() * 3);
             let x, y, vx, vy;
-            let speedMultiplier = 1 + Math.floor(gameTime / 10) * 0.2; // Speed increases every 10 seconds
+            let speedMultiplier = 1 + (currentLevel * 0.04);
 
-            if (side === 0) { // From Top
+            if (side === 0) {
                 x = Math.random() * (canvas.width - 50) + 25;
                 y = -40;
                 vx = 0;
-                vy = (2 + Math.random() * 2) * speedMultiplier;
-            } else if (side === 1) { // From Left
+                vy = (2 + Math.random() * 1.5) * speedMultiplier;
+            } else if (side === 1) {
                 x = -40;
                 y = Math.random() * (canvas.height / 2);
-                vx = (2 + Math.random() * 2) * speedMultiplier;
+                vx = (2 + Math.random() * 1.5) * speedMultiplier;
                 vy = (1 + Math.random() * 1) * speedMultiplier;
-            } else { // From Right
+            } else {
                 x = canvas.width + 40;
                 y = Math.random() * (canvas.height / 2);
-                vx = -(2 + Math.random() * 2) * speedMultiplier;
+                vx = -(2 + Math.random() * 1.5) * speedMultiplier;
                 vy = (1 + Math.random() * 1) * speedMultiplier;
             }
 
@@ -194,97 +357,186 @@
                 vx: vx,
                 vy: vy,
                 size: 25,
-                color: '#ff3366',
-                health: 1
+                hp: 1 + Math.floor(currentLevel / 15),
+                shootTimer: Math.random() * 60
             });
         }
 
-        let spawnTimer = 0;
-        let gameTimerInterval = setInterval(() => {
-            if (gameState === 'PLAYING') {
-                gameTime++;
+        function shootPlayerWeapon(now) {
+            if (now - lastShotTime > fireDelay) {
+                if (weaponLevel === 1) {
+                    bullets.push({ x: player.x, y: player.y - player.size, vx: 0, vy: -12, size: 6 });
+                } else if (weaponLevel === 2) {
+                    bullets.push({ x: player.x - 14, y: player.y - player.size + 10, vx: 0, vy: -12, size: 6 });
+                    bullets.push({ x: player.x + 14, y: player.y - player.size + 10, vx: 0, vy: -12, size: 6 });
+                } else {
+                    bullets.push({ x: player.x, y: player.y - player.size, vx: 0, vy: -13, size: 7 });
+                    bullets.push({ x: player.x - 18, y: player.y - player.size + 12, vx: -1.5, vy: -12, size: 6 });
+                    bullets.push({ x: player.x + 18, y: player.y - player.size + 12, vx: 1.5, vy: -12, size: 6 });
+                }
+                lastShotTime = now;
             }
-        }, 1000);
+        }
 
-        // Auto shoot bullets upwards
-        setInterval(() => {
-            if (gameState === 'PLAYING') {
-                bullets.push({
-                    x: player.x,
-                    y: player.y - player.size,
-                    speed: 10,
-                    size: 5
-                });
-            }
-        }, 250);
+        let spawnTimer = 0;
 
         function update() {
             if (gameState !== 'PLAYING') return;
 
-            // Player movement
+            let now = Date.now();
+            shootPlayerWeapon(now);
+
             if (keys['ArrowLeft'] || keys['KeyA']) player.x -= player.speed;
             if (keys['ArrowRight'] || keys['KeyD']) player.x += player.speed;
             
             if (touchX !== null) {
-                player.x += (touchX - player.x) * 0.2;
+                player.x += (touchX - player.x) * 0.25;
             }
 
-            // Boundaries
             if (player.x < player.size) player.x = player.size;
             if (player.x > canvas.width - player.size) player.x = canvas.width - player.size;
 
-            // Spawn enemies
-            spawnTimer++;
-            let spawnInterval = Math.max(30, 80 - Math.floor(gameTime / 5) * 5);
-            if (spawnTimer > spawnInterval) {
-                spawnEnemy();
-                spawnTimer = 0;
-            }
-
-            // Update Bullets
-            for (let i = bullets.length - 1; i >= 0; i--) {
-                bullets[i].y -= bullets[i].speed;
-                if (bullets[i].y < 0) {
-                    bullets.splice(i, 1);
+            if (!boss) {
+                spawnTimer++;
+                let spawnInterval = Math.max(20, 70 - Math.floor(currentLevel * 0.5));
+                if (spawnTimer > spawnInterval) {
+                    spawnEnemy();
+                    spawnTimer = 0;
                 }
             }
 
-            // Update Enemies
+            // Update Player Bullets
+            for (let i = bullets.length - 1; i >= 0; i--) {
+                let b = bullets[i];
+                b.x += b.vx;
+                b.y += b.vy;
+                
+                if (b.y < 0 || b.x < 0 || b.x > canvas.width) {
+                    bullets.splice(i, 1);
+                    continue;
+                }
+
+                if (boss) {
+                    let dist = Math.hypot(b.x - boss.x, b.y - boss.y);
+                    if (dist < boss.size + b.size) {
+                        boss.health -= 10;
+                        bullets.splice(i, 1);
+                        if (boss.health <= 0) {
+                            if (boss.isSupreme) {
+                                gameState = 'WIN';
+                                document.getElementById('winScreen').style.display = 'flex';
+                            } else {
+                                // Mini-Boss defeated, advance to next level!
+                                boss = null;
+                                currentLevel++;
+                                levelTime = 0;
+                                coins += 50; // Bonus coins for beating boss
+                            }
+                        }
+                        continue;
+                    }
+                }
+            }
+
+            // Update Enemy Bullets
+            for (let i = enemyBullets.length - 1; i >= 0; i--) {
+                let eb = enemyBullets[i];
+                eb.x += eb.vx;
+                eb.y += eb.vy;
+
+                let distToPlayer = Math.hypot(player.x - eb.x, player.y - eb.y);
+                if (distToPlayer < player.size * 0.7 + eb.size) {
+                    enemyBullets.splice(i, 1);
+                    damagePlayer(15);
+                    continue;
+                }
+
+                if (eb.y > canvas.height || eb.y < 0 || eb.x < 0 || eb.x > canvas.width) {
+                    enemyBullets.splice(i, 1);
+                }
+            }
+
+            // Update Boss (Mini or Supreme)
+            if (boss) {
+                boss.x += boss.vx;
+                if (boss.x < boss.size || boss.x > canvas.width - boss.size) {
+                    boss.vx *= -1;
+                }
+
+                boss.shootTimer++;
+                let shootInterval = boss.isSupreme ? 25 : 40;
+                if (boss.shootTimer > shootInterval) {
+                    let angle = Math.atan2(player.y - boss.y, player.x - boss.x);
+                    enemyBullets.push({ x: boss.x, y: boss.y, vx: Math.cos(angle) * 5, vy: Math.sin(angle) * 5, size: boss.isSupreme ? 8 : 6 });
+                    if (boss.isSupreme) {
+                        enemyBullets.push({ x: boss.x - 30, y: boss.y, vx: Math.cos(angle - 0.2) * 5, vy: Math.sin(angle - 0.2) * 5, size: 7 });
+                        enemyBullets.push({ x: boss.x + 30, y: boss.y, vx: Math.cos(angle + 0.2) * 5, vy: Math.sin(angle + 0.2) * 5, size: 7 });
+                    }
+                    boss.shootTimer = 0;
+                }
+            }
+
+            // Update Normal Enemies
             for (let i = enemies.length - 1; i >= 0; i--) {
                 let en = enemies[i];
                 en.x += en.vx;
                 en.y += en.vy;
 
-                // Collision with Player
-                let distToPlayer = Math.hypot(player.x - en.x, player.y - en.y);
-                if (distToPlayer < player.size + en.size - 10) {
-                    gameState = 'GAMEOVER';
-                    document.getElementById('finalScore').innerText = score;
-                    document.getElementById('gameOverScreen').style.display = 'flex';
+                en.shootTimer++;
+                if (en.shootTimer > 95) {
+                    let angle = Math.atan2(player.y - en.y, player.x - en.x);
+                    enemyBullets.push({
+                        x: en.x,
+                        y: en.y,
+                        vx: Math.cos(angle) * 4,
+                        vy: Math.sin(angle) * 4,
+                        size: 5
+                    });
+                    en.shootTimer = 0;
                 }
 
-                // Collision with Bullets
+                let distToPlayer = Math.hypot(player.x - en.x, player.y - en.y);
+                if (distToPlayer < player.size + en.size - 10) {
+                    enemies.splice(i, 1);
+                    damagePlayer(25);
+                    continue;
+                }
+
                 for (let j = bullets.length - 1; j >= 0; j--) {
                     let b = bullets[j];
                     let distToBullet = Math.hypot(b.x - en.x, b.y - en.y);
                     if (distToBullet < en.size + b.size) {
-                        enemies.splice(i, 1);
                         bullets.splice(j, 1);
-                        score += 100;
-                        coins += 1;
+                        en.hp--;
+                        if (en.hp <= 0) {
+                            enemies.splice(i, 1);
+                            score += 100 * currentLevel;
+                            coins += 2;
+                            updateShopUI();
+                        }
                         break;
                     }
                 }
 
-                // Remove out of bounds
                 if (en.y > canvas.height + 50 || en.x < -100 || en.x > canvas.width + 100) {
                     enemies.splice(i, 1);
                 }
             }
 
-            // Update UI
+            document.getElementById('levelVal').innerText = currentLevel;
+            document.getElementById('hpVal').innerText = Math.max(0, player.health);
             document.getElementById('scoreVal').innerText = score;
             document.getElementById('coinVal').innerText = coins;
+        }
+
+        function damagePlayer(amount) {
+            player.health -= amount;
+            updateShopUI();
+            if (player.health <= 0) {
+                gameState = 'GAMEOVER';
+                document.getElementById('finalScore').innerText = score;
+                document.getElementById('gameOverScreen').style.display = 'flex';
+            }
         }
 
         function draw() {
@@ -294,47 +546,97 @@
                 // Draw Player Jet
                 ctx.save();
                 ctx.translate(player.x, player.y);
-                ctx.fillStyle = player.color;
+                let jetColor = weaponLevel === 1 ? '#00f2fe' : (weaponLevel === 2 ? '#00ff88' : '#ffaa00');
+                ctx.shadowBlur = 15;
+                ctx.shadowColor = jetColor;
+
+                ctx.fillStyle = jetColor;
                 ctx.beginPath();
-                ctx.moveTo(0, -player.size);
-                ctx.lineTo(-player.size * 0.8, player.size);
-                ctx.lineTo(0, player.size * 0.6);
-                ctx.lineTo(player.size * 0.8, player.size);
+                ctx.moveTo(0, -player.size * 1.3);
+                ctx.lineTo(-player.size, player.size * 0.8);
+                ctx.lineTo(-player.size * 0.3, player.size * 0.4);
+                ctx.lineTo(0, player.size * 0.7);
+                ctx.lineTo(player.size * 0.3, player.size * 0.4);
+                ctx.lineTo(player.size, player.size * 0.8);
                 ctx.closePath();
                 ctx.fill();
 
-                // Engine flame
-                ctx.fillStyle = '#ff9900';
+                ctx.fillStyle = '#ffffff';
                 ctx.beginPath();
-                ctx.moveTo(-player.size * 0.4, player.size);
-                ctx.lineTo(0, player.size + 15 + Math.random() * 10);
-                ctx.lineTo(player.size * 0.4, player.size);
+                ctx.moveTo(0, -player.size * 0.7);
+                ctx.lineTo(-player.size * 0.2, 0);
+                ctx.lineTo(player.size * 0.2, 0);
+                ctx.closePath();
+                ctx.fill();
+
+                ctx.fillStyle = '#ff5500';
+                ctx.beginPath();
+                ctx.moveTo(-player.size * 0.3, player.size * 0.6);
+                ctx.lineTo(0, player.size + 18 + Math.random() * 12);
+                ctx.lineTo(player.size * 0.3, player.size * 0.6);
                 ctx.closePath();
                 ctx.fill();
                 ctx.restore();
 
                 // Draw Bullets
-                ctx.fillStyle = '#00ffff';
+                ctx.shadowBlur = 8;
+                ctx.shadowColor = '#00ffff';
+                ctx.fillStyle = '#ffffff';
                 for (let b of bullets) {
                     ctx.beginPath();
                     ctx.arc(b.x, b.y, b.size, 0, Math.PI * 2);
                     ctx.fill();
                 }
 
-                // Draw Enemies
+                ctx.shadowColor = '#ff0055';
+                ctx.fillStyle = '#ff0055';
+                for (let eb of enemyBullets) {
+                    ctx.beginPath();
+                    ctx.arc(eb.x, eb.y, eb.size, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                // Draw Boss (Mini-Boss or Supreme Boss)
+                if (boss) {
+                    ctx.save();
+                    ctx.translate(boss.x, boss.y);
+                    ctx.shadowBlur = 25;
+                    ctx.shadowColor = boss.isSupreme ? '#ff0033' : '#ff9900';
+                    ctx.fillStyle = boss.isSupreme ? '#ff0033' : '#ff9900';
+                    ctx.beginPath();
+                    ctx.moveTo(0, boss.size);
+                    ctx.lineTo(-boss.size * 1.2, -boss.size * 0.8);
+                    ctx.lineTo(0, -boss.size);
+                    ctx.lineTo(boss.size * 1.2, -boss.size * 0.8);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.restore();
+
+                    // Boss Health Bar
+                    ctx.shadowBlur = 0;
+                    ctx.fillStyle = 'rgba(255,255,255,0.2)';
+                    ctx.fillRect(canvas.width / 6, 65, (canvas.width * 4) / 6, 14);
+                    ctx.fillStyle = boss.isSupreme ? '#ff0033' : '#ff9900';
+                    ctx.fillRect(canvas.width / 6, 65, ((canvas.width * 4) / 6) * (boss.health / boss.maxHealth), 14);
+                }
+
+                // Draw Normal Enemies
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = '#ff3366';
                 for (let en of enemies) {
                     ctx.save();
                     ctx.translate(en.x, en.y);
-                    ctx.fillStyle = en.color;
+                    ctx.fillStyle = '#ff3366';
                     ctx.beginPath();
                     ctx.moveTo(0, en.size);
-                    ctx.lineTo(-en.size, -en.size * 0.6);
+                    ctx.lineTo(-en.size, -en.size * 0.7);
                     ctx.lineTo(0, -en.size * 0.3);
-                    ctx.lineTo(en.size, -en.size * 0.6);
+                    ctx.lineTo(en.size, -en.size * 0.7);
                     ctx.closePath();
                     ctx.fill();
                     ctx.restore();
                 }
+                ctx.shadowBlur = 0;
             }
         }
 
