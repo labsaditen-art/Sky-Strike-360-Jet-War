@@ -1,9 +1,8 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Sky Strike: 360 Jet War - Power-Up Edition</title>
     <style>
         body {
@@ -12,14 +11,15 @@
             background: #050515;
             overflow: hidden;
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            touch-action: none;
             user-select: none;
+            -webkit-user-select: none;
         }
         #gameCanvas {
             display: block;
             background: radial-gradient(circle at center, #1a1a3a 0%, #05050f 100%);
             width: 100vw;
             height: 100vh;
+            touch-action: none;
         }
         #ui {
             position: absolute;
@@ -67,16 +67,16 @@
             left: 0;
             width: 100%;
             height: 100%;
-            background: rgba(5, 5, 15, 0.92);
+            background: rgba(5, 5, 15, 0.94);
             display: flex;
             flex-direction: column;
             justify-content: center;
             align-items: center;
             color: white;
-            z-index: 10;
-            backdrop-filter: blur(8px);
+            z-index: 20;
             padding: 20px;
             box-sizing: border-box;
+            touch-action: manipulation;
         }
         h1 {
             font-size: 2.5rem;
@@ -129,12 +129,12 @@
             background: linear-gradient(135deg, #00c6ff, #0072ff);
             border: none;
             color: white;
-            padding: 8px 14px;
+            padding: 10px 16px;
             border-radius: 8px;
-            font-size: 0.85rem;
+            font-size: 0.9rem;
             font-weight: bold;
             cursor: pointer;
-            transition: 0.2s;
+            touch-action: manipulation;
         }
         .upgrade-btn:active {
             transform: scale(0.95);
@@ -148,13 +148,14 @@
             background: linear-gradient(135deg, #00c6ff 0%, #0072ff 100%);
             color: white;
             border: none;
-            padding: 14px 40px;
-            font-size: 1.1rem;
+            padding: 16px 45px;
+            font-size: 1.2rem;
             font-weight: bold;
             border-radius: 30px;
             cursor: pointer;
             box-shadow: 0 5px 20px rgba(0, 114, 255, 0.4);
-            transition: 0.2s;
+            touch-action: manipulation;
+            z-index: 25;
         }
         .btn:active {
             transform: scale(0.95);
@@ -191,7 +192,7 @@
                 <div class="upgrade-info">
                     ⚡ Base Fire Speed<br>Level: <span id="lvFire">1</span> / 10
                 </div>
-                <button class="upgrade-btn" id="btnFireRate" onclick="buyFireRate()">
+                <button type="button" class="upgrade-btn" id="btnFireRate" onclick="buyFireRate()">
                     <span id="costFire">15</span> 🪙
                 </button>
             </div>
@@ -200,7 +201,7 @@
                 <div class="upgrade-info">
                     🪙 Coin Multiplier<br>Level: <span id="lvCoin">1</span> / 5
                 </div>
-                <button class="upgrade-btn" id="btnCoin" onclick="buyCoinBonus()">
+                <button type="button" class="upgrade-btn" id="btnCoin" onclick="buyCoinBonus()">
                     <span id="costCoin">30</span> 🪙
                 </button>
             </div>
@@ -209,13 +210,13 @@
                 <div class="upgrade-info">
                     🛡️ Max Armor (HP)<br>Level: <span id="lvHealth">1</span> / 10
                 </div>
-                <button class="upgrade-btn" id="btnHealth" onclick="buyHealth()">
+                <button type="button" class="upgrade-btn" id="btnHealth" onclick="buyHealth()">
                     <span id="costHealth">20</span> 🪙
                 </button>
             </div>
         </div>
 
-        <button class="btn" id="startBtn" onclick="startGame()">LAUNCH MISSION</button>
+        <button type="button" class="btn" id="startBtn" onclick="startGame()">LAUNCH MISSION</button>
     </div>
 
     <canvas id="gameCanvas"></canvas>
@@ -234,9 +235,15 @@
         // Audio System
         let audioCtx = null;
         function initAudio() {
-            if (!audioCtx) {
-                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-            }
+            try {
+                if (!audioCtx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    if (AudioContext) audioCtx = new AudioContext();
+                }
+                if (audioCtx && audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+            } catch(e) {}
         }
 
         function playShootSound() {
@@ -320,15 +327,22 @@
         }
 
         // Saved Progress
-        let savedData = JSON.parse(localStorage.getItem('skyStrikeSave')) || {
+        let savedData = {
             coins: 0,
             fireRateLevel: 1,
             coinBonusLevel: 1,
             healthLevel: 1
         };
 
+        try {
+            let stored = localStorage.getItem('skyStrikeSave');
+            if (stored) savedData = JSON.parse(stored);
+        } catch(e) {}
+
         function saveProgress() {
-            localStorage.setItem('skyStrikeSave', JSON.stringify(savedData));
+            try {
+                localStorage.setItem('skyStrikeSave', JSON.stringify(savedData));
+            } catch(e) {}
         }
 
         let gameState = 'MENU';
@@ -336,7 +350,6 @@
         let currentLevel = 1;
         let levelTime = 0;
 
-        // Temporary Power-up Timers (in ms)
         let shieldEndTime = 0;
         let powerEndTime = 0;
 
@@ -352,7 +365,7 @@
         let bullets = [];
         let enemyBullets = [];
         let enemies = [];
-        let powerUps = []; // Random items dropped by destroyed jets
+        let powerUps = [];
         let boss = null;
         let keys = {};
         let lastShotTime = 0;
@@ -361,9 +374,13 @@
         window.addEventListener('keyup', e => keys[e.code] = false);
 
         let touchX = null;
-        window.addEventListener('touchmove', e => {
-            touchX = e.touches[0].clientX;
-        });
+        canvas.addEventListener('touchstart', e => {
+            if (e.touches.length > 0) touchX = e.touches[0].clientX;
+        }, { passive: true });
+        
+        canvas.addEventListener('touchmove', e => {
+            if (e.touches.length > 0) touchX = e.touches[0].clientX;
+        }, { passive: true });
 
         function getFireCost() { return Math.floor(15 * Math.pow(1.6, savedData.fireRateLevel - 1)); }
         function getCoinCost() { return Math.floor(30 * Math.pow(1.8, savedData.coinBonusLevel - 1)); }
@@ -422,9 +439,6 @@
         updateHangarUI();
 
         function startGame() {
-            initAudio();
-            if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
-
             document.getElementById('menuScreen').style.display = 'none';
             
             score = 0;
@@ -432,6 +446,7 @@
             levelTime = 0;
             shieldEndTime = 0;
             powerEndTime = 0;
+            touchX = null;
 
             player.maxHealth = 100 + (savedData.healthLevel - 1) * 35;
             player.health = player.maxHealth;
@@ -444,6 +459,8 @@
             powerUps = [];
             boss = null;
             gameState = 'PLAYING';
+            
+            initAudio();
             startBackgroundMusic();
         }
 
@@ -472,17 +489,13 @@
             document.getElementById('menuScreen').style.display = 'flex';
         }
 
-        // Random Drop Logic when an enemy jet is destroyed
         function spawnRandomDrop(x, y) {
             let rand = Math.random();
             if (rand < 0.55) {
-                // 55% chance to drop Coin
                 powerUps.push({ x: x, y: y, vy: 2.5, type: 'coin', size: 14 });
             } else if (rand < 0.78) {
-                // 23% chance to drop Attack Power Boost
                 powerUps.push({ x: x, y: y, vy: 2.5, type: 'power', size: 16 });
             } else {
-                // 22% chance to drop Protective Shield
                 powerUps.push({ x: x, y: y, vy: 2.5, type: 'shield', size: 16 });
             }
         }
@@ -568,7 +581,6 @@
             if (now - lastShotTime > fireDelay) {
                 playShootSound();
                 if (isPowerActive) {
-                    // Empowered larger & stronger shots
                     bullets.push({ x: player.x - 10, y: player.y - player.size, vx: 0, vy: -14, size: 7, damage: 2 });
                     bullets.push({ x: player.x + 10, y: player.y - player.size, vx: 0, vy: -14, size: 7, damage: 2 });
                 } else {
@@ -586,7 +598,6 @@
             let now = Date.now();
             shootPlayerWeapon(now);
 
-            // Update Power-up status badges
             document.getElementById('shieldBadge').style.display = (now < shieldEndTime) ? 'block' : 'none';
             document.getElementById('powerBadge').style.display = (now < powerEndTime) ? 'block' : 'none';
 
@@ -609,7 +620,6 @@
                 }
             }
 
-            // Update Bullets
             for (let i = bullets.length - 1; i >= 0; i--) {
                 let b = bullets[i];
                 b.x += b.vx;
@@ -643,7 +653,6 @@
                 }
             }
 
-            // Update Falling Power-Up Items
             for (let i = powerUps.length - 1; i >= 0; i--) {
                 let p = powerUps[i];
                 p.y += p.vy;
@@ -655,9 +664,9 @@
                         savedData.coins += 5 * savedData.coinBonusLevel;
                         score += 50;
                     } else if (p.type === 'shield') {
-                        shieldEndTime = now + 10000; // 10 seconds shield
+                        shieldEndTime = now + 10000;
                     } else if (p.type === 'power') {
-                        powerEndTime = now + 10000; // 10 seconds attack boost
+                        powerEndTime = now + 10000;
                     }
                     powerUps.splice(i, 1);
                     continue;
@@ -668,7 +677,6 @@
                 }
             }
 
-            // Update Enemy Bullets
             for (let i = enemyBullets.length - 1; i >= 0; i--) {
                 let eb = enemyBullets[i];
                 eb.x += eb.vx;
@@ -688,7 +696,6 @@
                 }
             }
 
-            // Update Boss
             if (boss) {
                 boss.x += boss.vx;
                 if (boss.x < boss.size || boss.x > canvas.width - boss.size) {
@@ -708,7 +715,6 @@
                 }
             }
 
-            // Update Enemies
             for (let i = enemies.length - 1; i >= 0; i--) {
                 let en = enemies[i];
                 en.x += en.vx;
@@ -744,7 +750,7 @@
                         bullets.splice(j, 1);
                         en.hp -= b.damage;
                         if (en.hp <= 0) {
-                            spawnRandomDrop(en.x, en.y); // Drop Coin, Shield, or Power Item!
+                            spawnRandomDrop(en.x, en.y);
                             enemies.splice(i, 1);
                             playExplosionSound();
                             score += 100 * currentLevel;
@@ -780,7 +786,6 @@
                 let isShieldActive = now < shieldEndTime;
                 let isPowerActive = now < powerEndTime;
 
-                // Draw Player Jet
                 ctx.save();
                 ctx.translate(player.x, player.y);
                 let jetColor = isPowerActive ? '#ffaa00' : '#00f2fe';
@@ -804,17 +809,4 @@
                 ctx.lineTo(-player.size * 0.2, 0);
                 ctx.lineTo(player.size * 0.2, 0);
                 ctx.closePath();
-                ctx.fill();
-
-                ctx.fillStyle = '#ff5500';
-                ctx.beginPath();
-                ctx.moveTo(-player.size * 0.3, player.size * 0.6);
-                ctx.lineTo(0, player.size + 18 + Math.random() * 12);
-                ctx.lineTo(player.size * 0.3, player.size * 0.6);
-                ctx.closePath();
-                ctx.fill();
-
-                // Draw Active Energy Shield Bubble around Player
-                if (isShieldActive) {
-                    ctx.strokeStyle = '#00f2fe';
-                    
+                ctx.fill
