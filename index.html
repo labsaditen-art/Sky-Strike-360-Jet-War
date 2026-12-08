@@ -37,37 +37,133 @@
             right: 10px;
             display: none;
             justify-content: space-between;
+            align-items: center;
             flex-wrap: wrap;
-            gap: 6px;
+            gap: 5px;
             color: white;
-            font-size: 12px;
+            font-size: 11.5px;
             font-weight: bold;
             pointer-events: none;
             text-shadow: 0 2px 4px rgba(0,0,0,0.8);
             z-index: 10;
         }
+        .stat-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+        }
         .stat-box {
-            background: rgba(10, 20, 40, 0.78);
-            padding: 5px 9px;
+            background: rgba(10, 20, 40, 0.8);
+            padding: 5px 8px;
             border-radius: 8px;
             border: 1px solid rgba(0, 242, 254, 0.35);
         }
+        .ctrl-group {
+            display: flex;
+            gap: 6px;
+            pointer-events: auto;
+        }
+        .top-ctrl-btn {
+            background: rgba(15, 30, 58, 0.9);
+            color: #00f2fe;
+            border: 1px solid rgba(0, 242, 254, 0.5);
+            border-radius: 8px;
+            padding: 5px 9px;
+            font-size: 12px;
+            font-weight: bold;
+            cursor: pointer;
+            touch-action: manipulation;
+        }
+        .top-ctrl-btn:active {
+            transform: scale(0.93);
+        }
         #powerStatus {
             position: fixed;
-            top: 50px;
+            top: 48px;
             left: 10px;
-            display: flex;
-            gap: 8px;
+            display: none;
+            gap: 7px;
+            flex-wrap: wrap;
             pointer-events: none;
             z-index: 10;
         }
         .badge {
-            padding: 4px 10px;
+            padding: 4px 9px;
             border-radius: 6px;
             font-size: 11px;
             font-weight: bold;
             color: white;
+        }
+        #comboBadge {
+            background: rgba(255, 170, 0, 0.88);
+            border: 1px solid #ffe066;
+            color: #000;
             display: none;
+        }
+        #bossWarning {
+            position: fixed;
+            top: 34%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(180, 0, 20, 0.88);
+            border: 2px solid #ff5566;
+            color: #fff;
+            padding: 10px 18px;
+            border-radius: 12px;
+            font-size: 1.05rem;
+            font-weight: 900;
+            letter-spacing: 1px;
+            text-align: center;
+            display: none;
+            pointer-events: none;
+            z-index: 20;
+            box-shadow: 0 0 24px rgba(255, 0, 50, 0.8);
+        }
+        #empBtn {
+            position: fixed;
+            bottom: 22px;
+            right: 18px;
+            width: 68px;
+            height: 68px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #ff3366, #ff9900);
+            border: 2px solid #fff;
+            color: #fff;
+            font-size: 0.78rem;
+            font-weight: 900;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 18px rgba(255, 51, 102, 0.65);
+            cursor: pointer;
+            touch-action: manipulation;
+            z-index: 20;
+        }
+        #empBtn:disabled {
+            background: rgba(35, 42, 58, 0.88);
+            border-color: #6c7587;
+            color: #aab5cc;
+            box-shadow: none;
+            cursor: not-allowed;
+        }
+        #empBtn:active:not(:disabled) {
+            transform: scale(0.92);
+        }
+        #pauseOverlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(4, 7, 17, 0.82);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            color: white;
+            z-index: 5000;
         }
         #menuScreen {
             position: fixed;
@@ -271,16 +367,36 @@
 <body>
 
     <div id="ui">
-        <div class="stat-box">Lv: <span id="levelVal">1</span>/100</div>
-        <div class="stat-box">HP: <span id="hpVal">100</span></div>
-        <div class="stat-box" id="timeOfDayBox">☀️ OCEAN</div>
-        <div class="stat-box">Score: <span id="scoreVal">0</span></div>
-        <div class="stat-box">Coins: <span id="coinVal">0</span> 🪙</div>
+        <div class="stat-group">
+            <div class="stat-box">Lv:<span id="levelVal">1</span></div>
+            <div class="stat-box">HP:<span id="hpVal">100</span></div>
+            <div class="stat-box" id="timeOfDayBox">☀️ DAY</div>
+            <div class="stat-box">Pts:<span id="scoreVal">0</span></div>
+            <div class="stat-box"><span id="coinVal">0</span>🪙</div>
+        </div>
+        <div class="ctrl-group">
+            <button type="button" class="top-ctrl-btn" id="muteBtn" onclick="toggleMute()">🔊</button>
+            <button type="button" class="top-ctrl-btn" id="pauseBtn" onclick="togglePause()">⏸️</button>
+        </div>
     </div>
 
     <div id="powerStatus">
-        <div id="shieldBadge" class="badge" style="background: rgba(0, 150, 255, 0.85); border: 1px solid #00f2fe;">🛡️ AEGIS SHIELD</div>
-        <div id="weaponTierBadge" class="badge" style="display: block; background: rgba(255, 110, 0, 0.85); border: 1px solid #ffcc00;">🔥 1-WAY GUN</div>
+        <div id="shieldBadge" class="badge" style="display: none; background: rgba(0, 150, 255, 0.85); border: 1px solid #00f2fe;">🛡️ SHIELD</div>
+        <div id="weaponTierBadge" class="badge" style="display: block; background: rgba(255, 110, 0, 0.85); border: 1px solid #ffcc00;">🔥 1-WAY</div>
+        <div id="comboBadge" class="badge">⚡ x1 COMBO</div>
+    </div>
+
+    <div id="bossWarning">⚠️ WARNING: BOSS INCOMING ⚠️</div>
+
+    <button type="button" id="empBtn" onclick="triggerEmpBlast()">
+        <span>💥EMP</span>
+        <span id="empCooldownText" style="font-size: 0.68rem;">READY</span>
+    </button>
+
+    <div id="pauseOverlay">
+        <h2 style="color: #00f2fe; margin: 0;">MISSION PAUSED</h2>
+        <button type="button" class="btn" style="flex: 0; min-width: 180px;" onclick="togglePause()">RESUME</button>
+        <button type="button" class="top-ctrl-btn" style="padding: 10px 18px;" onclick="abortToMenu()">RETURN TO HANGAR</button>
     </div>
 
     <div id="menuScreen">
@@ -291,7 +407,7 @@
             <canvas id="previewCanvas" width="54" height="54"></canvas>
             <div>
                 <div class="jet-badge-text" id="activeLoadoutTitle">F-22 RAPTOR • OCEAN SKY</div>
-                <div style="font-size: 0.74rem; color: #a0b0d0;" id="activeLoadoutBonus">Standard Stealth Fighter</div>
+                <div style="font-size: 0.74rem; color: #a0b0d0;" id="activeLoadoutBonus">Standard Stealth</div>
             </div>
         </div>
         
@@ -310,7 +426,6 @@
             <button type="button" class="tab-btn" id="tabMaps" onclick="switchTab('maps')">🗺️ MAPS (1000)</button>
         </div>
 
-        <!-- TAB 1: UPGRADES -->
         <div class="hangar-box" id="panelUpgrades">
             <div class="hangar-title">🛠️ WEAPON & ENGINE UPGRADES</div>
             
@@ -365,7 +480,6 @@
             </div>
         </div>
 
-        <!-- TAB 2: JETS STORE (500 COINS EACH) -->
         <div class="hangar-box" id="panelJets" style="display: none;">
             <div class="hangar-title">✈️ FIGHTER AIRCRAFT HANGAR</div>
 
@@ -400,7 +514,6 @@
             </div>
         </div>
 
-        <!-- TAB 3: MAPS STORE (1000 COINS EACH) -->
         <div class="hangar-box" id="panelMaps" style="display: none;">
             <div class="hangar-title">🗺️ COMBAT ZONES & MAPS</div>
 
@@ -460,7 +573,9 @@
             } catch(e) {}
         }
 
-        // Draw Player Jet based on Selected Model (f22, su57, sr71)
+        let isMuted = false;
+        let isPaused = false;
+
         function drawPlayerJetModel(context, x, y, size, jetType, isPowerActive, isShieldActive, isNight) {
             context.save();
             context.translate(x, y);
@@ -499,7 +614,6 @@
             context.shadowColor = 'rgba(0,0,0,0.85)';
 
             if (jetType === 'sr71') {
-                // SR-71 Blackbird Stealth Elite (Sleek Black & Gold Trim)
                 let bodyGrad = context.createLinearGradient(-size, 0, size, 0);
                 bodyGrad.addColorStop(0, '#111622');
                 bodyGrad.addColorStop(0.5, '#263248');
@@ -521,13 +635,11 @@
                 context.lineWidth = 1.5;
                 context.stroke();
 
-                // Gold Canopy
                 context.fillStyle = '#ffd700';
                 context.beginPath();
                 context.ellipse(0, -size * 0.48, size * 0.11, size * 0.35, 0, 0, Math.PI * 2);
                 context.fill();
             } else if (jetType === 'su57') {
-                // Su-57 Felon Crimson & Titanium Stealth
                 let bodyGrad = context.createLinearGradient(-size, 0, size, 0);
                 bodyGrad.addColorStop(0, '#7a1c28');
                 bodyGrad.addColorStop(0.5, '#b83242');
@@ -557,7 +669,6 @@
                 context.ellipse(0, -size * 0.42, size * 0.13, size * 0.32, 0, 0, Math.PI * 2);
                 context.fill();
             } else {
-                // Default F-22 Raptor
                 context.fillStyle = '#37475a';
                 context.beginPath();
                 context.moveTo(-size * 0.25, size * 0.55);
@@ -647,7 +758,7 @@
                     filter.frequency.value = 110;
 
                     engineGain = audioCtx.createGain();
-                    engineGain.gain.value = 0.04;
+                    engineGain.gain.value = isMuted ? 0 : 0.04;
 
                     noise.connect(filter);
                     filter.connect(engineGain);
@@ -657,8 +768,29 @@
             } catch(e) {}
         }
 
+        function toggleMute() {
+            isMuted = !isMuted;
+            document.getElementById('muteBtn').innerText = isMuted ? '🔇' : '🔊';
+            if (engineGain && audioCtx) {
+                engineGain.gain.value = isMuted ? 0 : (gameState === 'PLAYING' && !isPaused ? 0.04 : 0.01);
+            }
+        }
+
+        function togglePause() {
+            if (gameState !== 'PLAYING') return;
+            isPaused = !isPaused;
+            document.getElementById('pauseOverlay').style.display = isPaused ? 'flex' : 'none';
+            if (engineGain) engineGain.gain.value = (isMuted || isPaused) ? 0.005 : 0.04;
+        }
+
+        function abortToMenu() {
+            isPaused = false;
+            document.getElementById('pauseOverlay').style.display = 'none';
+            returnToMenu('ABORTED');
+        }
+
         function playShootSound(hasMissiles) {
-            if (!audioCtx) return;
+            if (!audioCtx || isMuted || isPaused) return;
             try {
                 let osc = audioCtx.createOscillator();
                 let gain = audioCtx.createGain();
@@ -675,7 +807,7 @@
         }
 
         function playPickupSound(type) {
-            if (!audioCtx) return;
+            if (!audioCtx || isMuted || isPaused) return;
             try {
                 let osc = audioCtx.createOscillator();
                 let gain = audioCtx.createGain();
@@ -692,7 +824,7 @@
         }
 
         function playExplosionSound() {
-            if (!audioCtx) return;
+            if (!audioCtx || isMuted || isPaused) return;
             try {
                 let bufferSize = audioCtx.sampleRate * 0.35;
                 let buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
@@ -799,6 +931,8 @@
 
         let gameState = 'MENU';
         let score = 0;
+        let comboCount = 0;
+        let comboTimer = 0;
         let currentLevel = savedData.unlockedLevel || 1;
         let levelTime = 0;
         let worldTime = 0;
@@ -806,6 +940,9 @@
         let weaponStreamLevel = 1;
         let lastWeaponDropTime = 0;
         let lastShieldDropTime = 0;
+        let empCooldownEnd = 0;
+        let empWaveRadius = 0;
+        let empWaveAlpha = 0;
         let shakeTime = 0;
 
         let player = {
@@ -920,12 +1057,10 @@
             document.getElementById('costCoin').innerText = savedData.coinBonusLevel >= 5 ? 'MAX' : cCost;
             document.getElementById('btnCoin').disabled = (savedData.coins < cCost || savedData.coinBonusLevel >= 5);
 
-            // Update Jets Store Buttons (500 coins)
             updateShopButton('btnJetF22', savedData.ownedJets.includes('f22'), savedData.selectedJet === 'f22', 0);
             updateShopButton('btnJetSu57', savedData.ownedJets.includes('su57'), savedData.selectedJet === 'su57', 500);
             updateShopButton('btnJetSr71', savedData.ownedJets.includes('sr71'), savedData.selectedJet === 'sr71', 500);
 
-            // Update Maps Store Buttons (1000 coins)
             updateShopButton('btnMapOcean', savedData.ownedMaps.includes('ocean'), savedData.selectedMap === 'ocean', 0);
             updateShopButton('btnMapVolcano', savedData.ownedMaps.includes('volcano'), savedData.selectedMap === 'volcano', 1000);
             updateShopButton('btnMapCyber', savedData.ownedMaps.includes('cyber'), savedData.selectedMap === 'cyber', 1000);
@@ -955,3 +1090,753 @@
             } else {
                 alert(shareText + "\nLink: " + window.location.href);
             }
+        }
+
+        function updateWeaponBadge() {
+            const badge = document.getElementById('weaponTierBadge');
+            if (weaponStreamLevel === 1) {
+                badge.innerText = '🔥 1-WAY';
+                badge.style.background = 'rgba(255, 110, 0, 0.85)';
+            } else if (weaponStreamLevel === 2) {
+                badge.innerText = '⚡ 2-WAY';
+                badge.style.background = 'rgba(0, 180, 255, 0.85)';
+            } else if (weaponStreamLevel === 3) {
+                badge.innerText = '🚀 3-WAY';
+                badge.style.background = 'rgba(180, 0, 255, 0.85)';
+            } else {
+                badge.innerText = '💥 5-WAY MAX';
+                badge.style.background = 'rgba(255, 0, 85, 0.9)';
+            }
+        }
+
+        function registerKillCombo() {
+            comboCount++;
+            comboTimer = 180; // ~3 seconds window to keep combo alive
+            const badge = document.getElementById('comboBadge');
+            if (comboCount >= 2) {
+                badge.style.display = 'block';
+                badge.innerText = `⚡ x${comboCount} COMBO`;
+            }
+        }
+
+        function triggerEmpBlast() {
+            let now = Date.now();
+            if (gameState !== 'PLAYING' || isPaused || now < empCooldownEnd) return;
+
+            empCooldownEnd = now + 18000; // 18s cooldown
+            empWaveRadius = 15;
+            empWaveAlpha = 0.95;
+            shakeTime = 14;
+            playExplosionSound();
+            triggerVibration(90);
+
+            // Clear all enemy bullets
+            enemyBullets = [];
+
+            // Damage all active enemies & boss
+            for (let i = enemies.length - 1; i >= 0; i--) {
+                enemies[i].hp -= 15;
+                createExplosion(enemies[i].x, enemies[i].y, '#00f2fe', 14);
+                if (enemies[i].hp <= 0) {
+                    spawnRandomDrop(enemies[i].x, enemies[i].y);
+                    enemies.splice(i, 1);
+                    registerKillCombo();
+                    score += 100 * currentLevel * Math.max(1, comboCount);
+                }
+            }
+
+            if (boss) {
+                boss.health -= 950;
+                createExplosion(boss.x, boss.y, '#00f2fe', 25);
+                if (boss.health <= 0) handleBossDefeated();
+            }
+        }
+
+        function getEffectiveCoinMultiplier() {
+            let mapMult = savedData.selectedMap === 'cyber' ? 1.4 : (savedData.selectedMap === 'volcano' ? 1.25 : 1.0);
+            return savedData.coinBonusLevel * mapMult;
+        }
+
+        function startGame() {
+            document.getElementById('menuScreen').style.display = 'none';
+            document.getElementById('ui').style.display = 'flex';
+            document.getElementById('powerStatus').style.display = 'flex';
+            document.getElementById('empBtn').style.display = 'flex';
+            document.getElementById('bossWarning').style.display = 'none';
+            document.getElementById('pauseOverlay').style.display = 'none';
+            
+            isPaused = false;
+            levelTime = 0;
+            comboCount = 0;
+            comboTimer = 0;
+            document.getElementById('comboBadge').style.display = 'none';
+            shieldEndTime = 0;
+            empCooldownEnd = 0;
+            empWaveRadius = 0;
+            empWaveAlpha = 0;
+            weaponStreamLevel = 1;
+            lastWeaponDropTime = Date.now();
+            lastShieldDropTime = Date.now();
+            touchX = null;
+            updateWeaponBadge();
+
+            let jetSpeedBonus = savedData.selectedJet === 'sr71' ? 1.8 : 0;
+            player.maxHealth = 100 + (savedData.healthLevel - 1) * 30;
+            player.health = player.maxHealth;
+            player.speed = 6.5 + (savedData.speedLevel - 1) * 0.75 + jetSpeedBonus;
+            player.x = canvas.width / 2;
+            player.y = canvas.height - 110;
+            
+            bullets = [];
+            enemyBullets = [];
+            enemies = [];
+            powerUps = [];
+            particles = [];
+            contrails = [];
+            boss = null;
+            gameState = 'PLAYING';
+            
+            initAudio();
+            if (engineGain && !isMuted) engineGain.gain.value = 0.04;
+            triggerVibration(40);
+        }
+
+        document.getElementById('levelStatusMsg').innerText = `Level ${currentLevel} • ${getLevelTierName(currentLevel)}`;
+        updateHangarUI();
+
+        function returnToMenu(status) {
+            gameState = 'MENU';
+            isPaused = false;
+            if (score > savedData.bestScore) savedData.bestScore = score;
+            savedData.unlockedLevel = currentLevel;
+            saveProgress();
+            updateHangarUI();
+
+            if (engineGain && !isMuted) engineGain.gain.value = 0.01;
+            document.getElementById('ui').style.display = 'none';
+            document.getElementById('powerStatus').style.display = 'none';
+            document.getElementById('empBtn').style.display = 'none';
+            document.getElementById('bossWarning').style.display = 'none';
+            document.getElementById('pauseOverlay').style.display = 'none';
+
+            const title = document.getElementById('menuTitle');
+            const statusMsg = document.getElementById('levelStatusMsg');
+
+            if (status === 'LEVEL_CLEAR') {
+                title.innerText = 'BOSS DEFEATED!';
+                title.style.color = '#00ff88';
+                statusMsg.innerText = `🔥 Level ${currentLevel - 1} Cleared! Next: Level ${currentLevel} (${getLevelTierName(currentLevel)})`;
+                statusMsg.style.color = '#00ff88';
+            } else if (status === 'VICTORY') {
+                title.innerText = 'SUPREME VICTORY!';
+                title.style.color = '#ffd700';
+                statusMsg.innerText = '🏆 All 100 Levels Conquered! Unstoppable Ace!';
+                statusMsg.style.color = '#ffd700';
+            } else if (status === 'ABORTED') {
+                title.innerText = 'SKY STRIKE';
+                title.style.color = '#00f2fe';
+                statusMsg.innerText = `Ready for Mission - Level ${currentLevel} (${getLevelTierName(currentLevel)})`;
+                statusMsg.style.color = '#00ff88';
+            } else {
+                title.innerText = 'JET DOWNED';
+                title.style.color = '#ff3366';
+                statusMsg.innerText = `💀 Destroyed in Level ${currentLevel}. Upgrade Jet or Buy New Gear!`;
+                statusMsg.style.color = '#ffaa00';
+            }
+            document.getElementById('menuScreen').style.display = 'flex';
+        }
+
+        function handleBossDefeated() {
+            playExplosionSound();
+            createExplosion(boss.x, boss.y, '#ff3300', 55);
+            let mult = getEffectiveCoinMultiplier();
+            if (boss.isSupreme) {
+                savedData.coins += Math.floor(1000 * mult);
+                currentLevel = 1;
+                returnToMenu('VICTORY');
+            } else {
+                boss = null;
+                currentLevel++;
+                levelTime = 0;
+                savedData.coins += Math.floor((60 + currentLevel * 5) * mult);
+                returnToMenu('LEVEL_CLEAR');
+            }
+        }
+
+        function createExplosion(x, y, color, count) {
+            shakeTime = 8;
+            triggerVibration(55);
+            for (let i = 0; i < count; i++) {
+                let angle = Math.random() * Math.PI * 2;
+                let speed = 1 + Math.random() * 5;
+                particles.push({
+                    x: x,
+                    y: y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    life: 1.0,
+                    decay: 0.02 + Math.random() * 0.03,
+                    size: 2 + Math.random() * 4.5,
+                    color: i % 2 === 0 ? color : '#ffaa00'
+                });
+            }
+        }
+
+        function spawnRandomDrop(x, y) {
+            let now = Date.now();
+            let rand = Math.random();
+
+            if (rand < 0.58) {
+                powerUps.push({ x: x, y: y, vy: 2.2, type: 'coin', size: 14 });
+            } else if (weaponStreamLevel < 4 && (now - lastWeaponDropTime > 9000) && rand < 0.78) {
+                powerUps.push({ x: x, y: y, vy: 2.3, type: 'weapon', size: 16 });
+                lastWeaponDropTime = now;
+            } else if (now - lastShieldDropTime > 120000) {
+                powerUps.push({ x: x, y: y, vy: 2.2, type: 'shield', size: 16 });
+                lastShieldDropTime = now;
+            }
+        }
+
+        setInterval(() => {
+            if (gameState === 'PLAYING' && !isPaused && !boss) {
+                levelTime++;
+                const warnEl = document.getElementById('bossWarning');
+                if (levelTime >= 37 && levelTime < 40) {
+                    warnEl.style.display = 'block';
+                    warnEl.style.opacity = (levelTime % 2 === 0) ? '1' : '0.55';
+                } else {
+                    warnEl.style.display = 'none';
+                }
+
+                if (levelTime >= 40) { 
+                    levelTime = 0;
+                    warnEl.style.display = 'none';
+                    if (currentLevel <= 100) spawnBossForCurrentLevel();
+                }
+            }
+        }, 1000);
+
+        function spawnBossForCurrentLevel() {
+            enemies = [];
+            let isSupreme = currentLevel === 100;
+            let tierBonus = currentLevel >= 51 ? 2.2 : (currentLevel >= 21 ? 1.5 : 1.0);
+            let bossHp = isSupreme
+                ? 85000
+                : Math.floor((3800 + Math.pow(currentLevel, 1.45) * 140) * tierBonus);
+
+            let bossSpeed = Math.min(8.5, (2.6 + currentLevel * 0.055) * (currentLevel >= 51 ? 1.25 : 1.0));
+
+            boss = {
+                isSupreme: isSupreme,
+                x: canvas.width / 2,
+                y: 125,
+                size: isSupreme ? 86 : Math.min(72, 52 + currentLevel * 0.18),
+                health: bossHp,
+                maxHealth: bossHp,
+                vx: bossSpeed,
+                shootTimer: 0,
+                patternPhase: 0,
+                hitFlash: 0,
+                attackGlow: false
+            };
+        }
+
+        function spawnEnemy() {
+            if (boss) return;
+            let side = Math.floor(Math.random() * 3);
+            let x, y, vx, vy;
+            let tierSpeedMult = currentLevel >= 51 ? 1.55 : (currentLevel >= 21 ? 1.28 : 1.0);
+            let speedMult = (1 + (currentLevel * 0.045)) * tierSpeedMult;
+
+            if (side === 0) {
+                x = Math.random() * (canvas.width - 60) + 30;
+                y = -40;
+                vx = 0;
+                vy = (2.4 + Math.random() * 1.5) * speedMult;
+            } else if (side === 1) {
+                x = -40;
+                y = Math.random() * (canvas.height / 2);
+                vx = (2.2 + Math.random() * 1.5) * speedMult;
+                vy = (1.3 + Math.random()) * speedMult;
+            } else {
+                x = canvas.width + 40;
+                y = Math.random() * (canvas.height / 2);
+                vx = -(2.2 + Math.random() * 1.5) * speedMult;
+                vy = (1.3 + Math.random()) * speedMult;
+            }
+
+            let maxHp = 2 + Math.floor(currentLevel / 8) + (currentLevel >= 51 ? 4 : 0);
+            enemies.push({
+                x: x,
+                y: y,
+                vx: vx,
+                vy: vy,
+                size: 26,
+                hp: maxHp,
+                maxHp: maxHp,
+                shootTimer: Math.random() * 45,
+                hitFlash: 0
+            });
+        }
+
+        function shootPlayerWeapon(now) {
+            let baseDelay = Math.max(85, 270 - (savedData.fireRateLevel * 18));
+
+            if (now - lastShotTime > baseDelay) {
+                let jetDmgMult = savedData.selectedJet === 'sr71' ? 1.3 : (savedData.selectedJet === 'su57' ? 1.2 : 1.0);
+                let dmg = (1 + (savedData.damageLevel - 1) * 0.4) * jetDmgMult;
+                let hasMissiles = savedData.damageLevel >= 3 || weaponStreamLevel >= 3;
+                playShootSound(hasMissiles);
+
+                if (weaponStreamLevel === 1) {
+                    bullets.push({ x: player.x, y: player.y - player.size, vx: 0, vy: -15, size: 4, damage: dmg, isMissile: false });
+                } else if (weaponStreamLevel === 2) {
+                    bullets.push({ x: player.x - 13, y: player.y - player.size * 0.8, vx: 0, vy: -15, size: 4.5, damage: dmg, isMissile: false });
+                    bullets.push({ x: player.x + 13, y: player.y - player.size * 0.8, vx: 0, vy: -15, size: 4.5, damage: dmg, isMissile: false });
+                } else if (weaponStreamLevel === 3) {
+                    bullets.push({ x: player.x, y: player.y - player.size, vx: 0, vy: -15.5, size: 5, damage: dmg * 1.1, isMissile: true });
+                    bullets.push({ x: player.x - 20, y: player.y - 4, vx: -1.2, vy: -14.5, size: 5, damage: dmg, isMissile: false });
+                    bullets.push({ x: player.x + 20, y: player.y - 4, vx: 1.2, vy: -14.5, size: 5, damage: dmg, isMissile: false });
+                } else {
+                    bullets.push({ x: player.x, y: player.y - player.size, vx: 0, vy: -16, size: 5.5, damage: dmg * 1.2, isMissile: true });
+                    bullets.push({ x: player.x - 16, y: player.y - 8, vx: -0.8, vy: -15, size: 5, damage: dmg * 1.1, isMissile: false });
+                    bullets.push({ x: player.x + 16, y: player.y - 8, vx: 0.8, vy: -15, size: 5, damage: dmg * 1.1, isMissile: false });
+                    bullets.push({ x: player.x - 32, y: player.y + 4, vx: -2.2, vy: -14, size: 6, damage: dmg * 1.2, isMissile: true });
+                    bullets.push({ x: player.x + 32, y: player.y + 4, vx: 2.2, vy: -14, size: 6, damage: dmg * 1.2, isMissile: true });
+                }
+
+                lastShotTime = now;
+            }
+        }
+
+        let spawnTimer = 0;
+
+        function update() {
+            if (isPaused) return;
+
+            for (let c of clouds) {
+                c.y += c.speed * (gameState === 'PLAYING' ? 2.0 : 0.6);
+                if (c.y > canvas.height + c.size) {
+                    c.y = -c.size;
+                    c.x = Math.random() * canvas.width;
+                }
+            }
+            for (let s of stars) {
+                s.y += s.speed * (gameState === 'PLAYING' ? 1.8 : 0.5);
+                if (s.y > canvas.height) {
+                    s.y = 0;
+                    s.x = Math.random() * canvas.width;
+                }
+            }
+
+            if (shakeTime > 0) shakeTime--;
+            if (empWaveAlpha > 0) {
+                empWaveRadius += 22;
+                empWaveAlpha -= 0.04;
+            }
+
+            if (gameState !== 'PLAYING') return;
+
+            if (comboTimer > 0) {
+                comboTimer--;
+                if (comboTimer === 0) {
+                    comboCount = 0;
+                    document.getElementById('comboBadge').style.display = 'none';
+                }
+            }
+
+            let now = Date.now();
+            const empBtn = document.getElementById('empBtn');
+            const empCdText = document.getElementById('empCooldownText');
+            if (now < empCooldownEnd) {
+                empBtn.disabled = true;
+                empCdText.innerText = Math.ceil((empCooldownEnd - now) / 1000) + 's';
+            } else {
+                empBtn.disabled = false;
+                empCdText.innerText = 'READY';
+            }
+
+            worldTime = (worldTime + 0.00014) % 1;
+            shootPlayerWeapon(now);
+
+            document.getElementById('shieldBadge').style.display = (now < shieldEndTime) ? 'block' : 'none';
+
+            if (keys['ArrowLeft'] || keys['KeyA']) player.x -= player.speed;
+            if (keys['ArrowRight'] || keys['KeyD']) player.x += player.speed;
+            
+            if (touchX !== null) {
+                let lerpFactor = 0.2 + (savedData.speedLevel * 0.025);
+                player.x += (touchX - player.x) * Math.min(0.45, lerpFactor);
+            }
+
+            if (player.x < player.size) player.x = player.size;
+            if (player.x > canvas.width - player.size) player.x = canvas.width - player.size;
+
+            contrails.push({ x: player.x - player.size * 1.15, y: player.y + player.size * 0.4, life: 0.7 });
+            contrails.push({ x: player.x + player.size * 1.15, y: player.y + player.size * 0.4, life: 0.7 });
+
+            for (let i = contrails.length - 1; i >= 0; i--) {
+                contrails[i].y += 4;
+                contrails[i].life -= 0.035;
+                if (contrails[i].life <= 0) contrails.splice(i, 1);
+            }
+
+            if (!boss) {
+                spawnTimer++;
+                let spawnInterval = Math.max(14, 62 - Math.floor(currentLevel * 0.45));
+                if (spawnTimer > spawnInterval) {
+                    spawnEnemy();
+                    spawnTimer = 0;
+                }
+            }
+
+            for (let i = particles.length - 1; i >= 0; i--) {
+                let pt = particles[i];
+                pt.x += pt.vx;
+                pt.y += pt.vy;
+                pt.life -= pt.decay;
+                if (pt.life <= 0) particles.splice(i, 1);
+            }
+
+            for (let i = bullets.length - 1; i >= 0; i--) {
+                let b = bullets[i];
+                b.x += b.vx;
+                b.y += b.vy;
+                
+                if (b.y < 0 || b.x < 0 || b.x > canvas.width) {
+                    bullets.splice(i, 1);
+                    continue;
+                }
+
+                if (boss) {
+                    let dist = Math.hypot(b.x - boss.x, b.y - boss.y);
+                    if (dist < boss.size + b.size) {
+                        boss.health -= 8 * b.damage;
+                        boss.hitFlash = 3;
+                        createExplosion(b.x, b.y, '#ffaa00', 3);
+                        bullets.splice(i, 1);
+                        if (boss.health <= 0) handleBossDefeated();
+                        continue;
+                    }
+                }
+            }
+
+            for (let i = powerUps.length - 1; i >= 0; i--) {
+                let p = powerUps[i];
+                p.y += p.vy;
+
+                let dist = Math.hypot(player.x - p.x, player.y - p.y);
+                if (dist < player.size + p.size) {
+                    playPickupSound(p.type);
+                    triggerVibration(30);
+                    if (p.type === 'coin') {
+                        savedData.coins += Math.floor(15 * getEffectiveCoinMultiplier());
+                        score += 50 * Math.max(1, comboCount);
+                    } else if (p.type === 'shield') {
+                        shieldEndTime = now + 10000;
+                    } else if (p.type === 'weapon') {
+                        if (weaponStreamLevel < 4) {
+                            weaponStreamLevel++;
+                            updateWeaponBadge();
+                        } else {
+                            score += 250;
+                        }
+                    }
+                    powerUps.splice(i, 1);
+                    continue;
+                }
+
+                if (p.y > canvas.height + 30) powerUps.splice(i, 1);
+            }
+
+            for (let i = enemyBullets.length - 1; i >= 0; i--) {
+                let eb = enemyBullets[i];
+                eb.x += eb.vx;
+                eb.y += eb.vy;
+
+                let distToPlayer = Math.hypot(player.x - eb.x, player.y - eb.y);
+                if (distToPlayer < player.size * 0.7 + eb.size) {
+                    enemyBullets.splice(i, 1);
+                    if (now >= shieldEndTime) {
+                        createExplosion(eb.x, eb.y, '#ff3366', 10);
+                        damagePlayer(eb.damage || 18);
+                    }
+                    continue;
+                }
+
+                if (eb.y > canvas.height || eb.y < 0 || eb.x < 0 || eb.x > canvas.width) {
+                    enemyBullets.splice(i, 1);
+                }
+            }
+
+            if (boss) {
+                if (boss.hitFlash > 0) boss.hitFlash--;
+                boss.x += boss.vx;
+                if (boss.x < boss.size || boss.x > canvas.width - boss.size) boss.vx *= -1;
+
+                boss.shootTimer++;
+                let shootInterval = Math.max(14, 34 - Math.floor(currentLevel * 0.18));
+                // Telegraph attack glow right before firing
+                boss.attackGlow = (shootInterval - boss.shootTimer) <= 7;
+
+                if (boss.shootTimer > shootInterval) {
+                    boss.patternPhase = (boss.patternPhase + 1) % 3;
+                    let baseAngle = Math.atan2(player.y - boss.y, player.x - boss.x);
+                    let bulletSpeed = 5.2 + Math.min(4.5, currentLevel * 0.04);
+                    let bulletDmg = 18 + Math.floor(currentLevel * 0.25);
+
+                    if (boss.patternPhase === 0) {
+                        let spreadCount = currentLevel >= 50 ? 5 : 3;
+                        for (let s = -Math.floor(spreadCount / 2); s <= Math.floor(spreadCount / 2); s++) {
+                            let a = baseAngle + s * 0.22;
+                            enemyBullets.push({ x: boss.x, y: boss.y + boss.size * 0.5, vx: Math.cos(a) * bulletSpeed, vy: Math.sin(a) * bulletSpeed, size: 6.5, damage: bulletDmg });
+                        }
+                    } else if (boss.patternPhase === 1) {
+                        enemyBullets.push({ x: boss.x - boss.size * 0.7, y: boss.y, vx: Math.cos(baseAngle) * bulletSpeed * 1.1, vy: Math.sin(baseAngle) * bulletSpeed * 1.1, size: 6, damage: bulletDmg });
+                        enemyBullets.push({ x: boss.x + boss.size * 0.7, y: boss.y, vx: Math.cos(baseAngle) * bulletSpeed * 1.1, vy: Math.sin(baseAngle) * bulletSpeed * 1.1, size: 6, damage: bulletDmg });
+                    } else {
+                        let rings = boss.isSupreme ? 12 : (currentLevel >= 30 ? 8 : 6);
+                        for (let r = 0; r < rings; r++) {
+                            let a = (Math.PI * 2 / rings) * r + (boss.patternPhase * 0.3);
+                            enemyBullets.push({ x: boss.x, y: boss.y, vx: Math.cos(a) * (bulletSpeed * 0.85), vy: Math.sin(a) * (bulletSpeed * 0.85), size: 6, damage: bulletDmg });
+                        }
+                    }
+                    boss.shootTimer = 0;
+                }
+            }
+
+            for (let i = enemies.length - 1; i >= 0; i--) {
+                let en = enemies[i];
+                if (en.hitFlash > 0) en.hitFlash--;
+                en.x += en.vx;
+                en.y += en.vy;
+
+                if (en.hp < en.maxHp && Math.random() < 0.4) {
+                    particles.push({
+                        x: en.x,
+                        y: en.y,
+                        vx: (Math.random() - 0.5) * 1.5,
+                        vy: -1.5,
+                        life: 0.8,
+                        decay: 0.03,
+                        size: 4 + Math.random() * 4,
+                        color: 'rgba(60, 60, 60, 0.7)'
+                    });
+                }
+
+                en.shootTimer++;
+                let enemyFireInterval = Math.max(42, 92 - Math.floor(currentLevel * 0.45));
+                if (en.shootTimer > enemyFireInterval) {
+                    let angle = Math.atan2(player.y - en.y, player.x - en.x);
+                    let eSpeed = 4.2 + Math.min(3.5, currentLevel * 0.03);
+                    enemyBullets.push({ x: en.x, y: en.y, vx: Math.cos(angle) * eSpeed, vy: Math.sin(angle) * eSpeed, size: 5, damage: 15 + Math.floor(currentLevel * 0.2) });
+                    en.shootTimer = 0;
+                }
+
+                let distToPlayer = Math.hypot(player.x - en.x, player.y - en.y);
+                if (distToPlayer < player.size + en.size - 10) {
+                    enemies.splice(i, 1);
+                    playExplosionSound();
+                    createExplosion(en.x, en.y, '#ff4500', 22);
+                    if (now >= shieldEndTime) damagePlayer(25);
+                    continue;
+                }
+
+                for (let j = bullets.length - 1; j >= 0; j--) {
+                    let b = bullets[j];
+                    let distToBullet = Math.hypot(b.x - en.x, b.y - en.y);
+                    if (distToBullet < en.size + b.size) {
+                        bullets.splice(j, 1);
+                        en.hp -= b.damage;
+                        en.hitFlash = 3;
+                        if (en.hp <= 0) {
+                            spawnRandomDrop(en.x, en.y);
+                            createExplosion(en.x, en.y, '#ff5500', 22);
+                            enemies.splice(i, 1);
+                            playExplosionSound();
+                            registerKillCombo();
+                            score += 100 * currentLevel * Math.max(1, comboCount);
+                        } else {
+                            createExplosion(b.x, b.y, '#ffffff', 3);
+                        }
+                        break;
+                    }
+                }
+
+                if (en.y > canvas.height + 50 || en.x < -100 || en.x > canvas.width + 100) {
+                    enemies.splice(i, 1);
+                }
+            }
+
+            document.getElementById('levelVal').innerText = currentLevel;
+            document.getElementById('hpVal').innerText = Math.max(0, player.health);
+            document.getElementById('scoreVal').innerText = score;
+            document.getElementById('coinVal').innerText = savedData.coins;
+        }
+
+        function damagePlayer(amount) {
+            player.health -= amount;
+            comboCount = 0;
+            document.getElementById('comboBadge').style.display = 'none';
+            if (weaponStreamLevel > 1) {
+                weaponStreamLevel--;
+                updateWeaponBadge();
+            }
+            if (player.health <= 0) {
+                playExplosionSound();
+                createExplosion(player.x, player.y, '#ff2200', 45);
+                returnToMenu('FAILED');
+            }
+        }
+
+        function drawEnemyJet(x, y, size, isNight, isFlashing, isAttackGlow) {
+            ctx.save();
+            ctx.translate(x, y);
+
+            if (isAttackGlow) {
+                ctx.shadowBlur = 24;
+                ctx.shadowColor = '#ff0044';
+            } else if (isNight) {
+                ctx.shadowBlur = 12;
+                ctx.shadowColor = '#ff1744';
+            }
+
+            ctx.fillStyle = '#ff3300';
+            ctx.beginPath();
+            ctx.moveTo(-size * 0.2, -size * 0.7);
+            ctx.lineTo(0, -size - 8 - Math.random() * 6);
+            ctx.lineTo(size * 0.2, -size * 0.7);
+            ctx.fill();
+
+            ctx.fillStyle = isFlashing ? '#ffffff' : (isAttackGlow ? '#ff3355' : '#8b1e24');
+            ctx.beginPath();
+            ctx.moveTo(0, size * 1.15);
+            ctx.lineTo(-size * 0.25, size * 0.2);
+            ctx.lineTo(-size * 1.15, -size * 0.45);
+            ctx.lineTo(-size * 0.3, -size * 0.75);
+            ctx.lineTo(size * 0.3, -size * 0.75);
+            ctx.lineTo(size * 1.15, -size * 0.45);
+            ctx.lineTo(size * 0.25, size * 0.2);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = '#111';
+            ctx.beginPath();
+            ctx.ellipse(0, size * 0.35, size * 0.12, size * 0.28, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        function drawSkyEnvironment() {
+            let skyGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            let isNight = false;
+            let timeLabel = '☀️ OCEAN';
+
+            if (savedData.selectedMap === 'volcano') {
+                skyGrad.addColorStop(0, '#1a0505');
+                skyGrad.addColorStop(0.55, '#59120c');
+                skyGrad.addColorStop(1, '#cf4513');
+                timeLabel = '🌋 VOLCANO';
+                isNight = true;
+
+                ctx.fillStyle = skyGrad;
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                ctx.fillStyle = 'rgba(255, 170, 40, 0.75)';
+                for (let s of stars) {
+                    ctx.beginPath();
+                    ctx.arc(s.x, canvas.height - s.y, s.size * 1.2, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                for (let c of clouds) {
+                    ctx.fillStyle = `rgba(30, 10, 10, ${c.alpha * 2.2})`;
+                    ctx.beginPath();
+                    ctx.arc(c.x, c.y, c.size, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                document.getElementById('timeOfDayBox').innerText = timeLabel;
+                return isNight;
+            }
+
+            if (savedData.selectedMap === 'cyber') {
+                skyGrad.addColorStop(0, '#040014');
+                skyGrad.addColorStop(0.5, '#140436');
+                skyGrad.addColorStop(1, '#290859');
+                timeLabel = '🌌 CYBER';
+                isNight = true;
+
+                ctx.fillStyle = skyGrad;
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                ctx.strokeStyle = 'rgba(0, 242, 254, 0.08)';
+                ctx.lineWidth = 1;
+                let gridOffset = (Date.now() * 0.08) % 60;
+                for (let y = gridOffset; y < canvas.height; y += 60) {
+                    ctx.beginPath();
+                    ctx.moveTo(0, y);
+                    ctx.lineTo(canvas.width, y);
+                    ctx.stroke();
+                }
+
+                for (let i = 0; i < stars.length; i++) {
+                    let s = stars[i];
+                    ctx.fillStyle = i % 2 === 0 ? 'rgba(0, 242, 254, 0.85)' : 'rgba(255, 0, 200, 0.85)';
+                    ctx.beginPath();
+                    ctx.arc(s.x, s.y, s.size * 1.1, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                document.getElementById('timeOfDayBox').innerText = timeLabel;
+                return isNight;
+            }
+
+            if (worldTime < 0.25) {
+                skyGrad.addColorStop(0, '#0c244a');
+                skyGrad.addColorStop(0.6, '#1c4980');
+                skyGrad.addColorStop(1, '#2b6ca3');
+                timeLabel = '☀️ DAY';
+            } else if (worldTime < 0.50) {
+                skyGrad.addColorStop(0, '#1e1338');
+                skyGrad.addColorStop(0.5, '#6b2747');
+                skyGrad.addColorStop(1, '#c95b38');
+                timeLabel = '🌇 SUNSET';
+            } else if (worldTime < 0.80) {
+                skyGrad.addColorStop(0, '#02040a');
+                skyGrad.addColorStop(0.5, '#070d1f');
+                skyGrad.addColorStop(1, '#0d1730');
+                timeLabel = '🌙 NIGHT';
+                isNight = true;
+            } else {
+                skyGrad.addColorStop(0, '#0f1c3f');
+                skyGrad.addColorStop(0.5, '#3b3c6e');
+                skyGrad.addColorStop(1, '#9c5a6c');
+                timeLabel = '🌅 DAWN';
+            }
+
+            document.getElementById('timeOfDayBox').innerText = timeLabel;
+
+            ctx.fillStyle = skyGrad;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            if (isNight || worldTime >= 0.80) {
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+                for (let s of stars) {
+                    ctx.beginPath();
+                    ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+
+            for (let c of clouds) {
+                ctx.fillStyle = isNight ? `rgba(100, 130, 180, ${c.alpha * 0.4})` : `rgba(220, 235, 255, ${c.alpha})`;
+                ctx.beginPath();
+                ctx.arc(c.x, c.y, c.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            return isNight;
+        }
+
+        function draw() {
+            
