@@ -4594,6 +4594,150 @@ window.addEventListener("DOMContentLoaded", function () {
 })();
 </script>
 <!-- ==================== /SKY 360: FIX PLAY BUTTON & SAFE MODE TOGGLE ==================== -->
+<!-- ==================== SKY 360: CANCEL BLOCK VIA CODE + PLAY & MODE BUTTONS ==================== -->
+<style>
+  #ss360-play-mode-modal,
+  #ss360-safe-mode-bar {
+    display: none !important;
+    pointer-events: none !important;
+  }
+
+  #ss360-v3-mode-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 6px;
+    padding: 4px;
+    border-radius: 10px;
+    background: rgba(15, 23, 42, 0.95);
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    font-family: system-ui, -apple-system, sans-serif;
+    z-index: 99999;
+  }
+
+  .ss360-v3-btn {
+    padding: 6px 10px;
+    border-radius: 7px;
+    border: none;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+    background: transparent;
+    color: #94a3b8;
+  }
+
+  .ss360-v3-btn.active-sp {
+    background: #22c55e;
+    color: #052e16;
+  }
+
+  .ss360-v3-btn.active-mp {
+    background: #facc15;
+    color: #090d16;
+  }
+</style>
+
+<script>
+(function () {
+  const MODE_KEY = "ss360_v3_play_mode";
+  let mode = localStorage.getItem(MODE_KEY) || "single";
+
+  function cancelOldModal() {
+    const m = document.getElementById("ss360-play-mode-modal");
+    if (m) {
+      m.style.setProperty("display", "none", "important");
+      m.style.setProperty("pointer-events", "none", "important");
+    }
+  }
+
+  function setMode(nextMode) {
+    mode = nextMode;
+    window.SS360_GAME_MODE = nextMode;
+    window.SS360_SQUAD_ENABLED = nextMode === "multi";
+    try { localStorage.setItem(MODE_KEY, nextMode); } catch (e) {}
+
+    const sp = document.getElementById("ss360-v3-sp");
+    const mp = document.getElementById("ss360-v3-mp");
+    if (sp && mp) {
+      sp.className = "ss360-v3-btn" + (nextMode === "single" ? " active-sp" : "");
+      mp.className = "ss360-v3-btn" + (nextMode === "multi" ? " active-mp" : "");
+    }
+  }
+
+  function findPlayBtn() {
+    return Array.from(document.querySelectorAll("button, a")).find(function (b) {
+      if (b.closest("#ss360-v3-mode-wrap")) return false;
+      const t = (b.textContent || "").trim();
+      return /LAUNCH\s*LEVEL|^PLAY$|^START$/i.test(t);
+    });
+  }
+
+  function forceStartIfStuck() {
+    cancelOldModal();
+    setTimeout(function () {
+      cancelOldModal();
+      // Game start functions තියෙනවා නම් ඒවා ක්‍රියාත්මක කිරීම
+      ["startGame", "launchLevel", "startLevel", "initGame"].forEach(function (fnName) {
+        if (typeof window[fnName] === "function") {
+          try { window[fnName](); } catch (e) {}
+        }
+      });
+
+      // Hangar/menu hide වෙලා canvas පේන්න ඕනේ නම් ඒකත් check කිරීම
+      const canvas = document.querySelector("canvas");
+      if (canvas) {
+        canvas.style.setProperty("display", "block", "important");
+        canvas.style.setProperty("visibility", "visible", "important");
+        canvas.style.setProperty("opacity", "1", "important");
+      }
+    }, 80);
+  }
+
+  // Play බටන් එක එබුවම modal cancel කරලා game එක start කරන්න
+  document.addEventListener("click", function (e) {
+    const btn = e.target && e.target.closest ? e.target.closest("button, a") : null;
+    if (!btn || btn.closest("#ss360-v3-mode-wrap")) return;
+    const t = (btn.textContent || "").trim();
+    if (/LAUNCH\s*LEVEL|^PLAY$|^START$/i.test(t)) {
+      forceStartIfStuck();
+    }
+  }, true);
+
+  function mountButtons() {
+    cancelOldModal();
+    if (document.getElementById("ss360-v3-mode-wrap")) return;
+
+    const playBtn = findPlayBtn();
+    const wrap = document.createElement("div");
+    wrap.id = "ss360-v3-mode-wrap";
+    wrap.innerHTML =
+      '<button id="ss360-v3-sp" class="ss360-v3-btn" type="button">Single</button>' +
+      '<button id="ss360-v3-mp" class="ss360-v3-btn" type="button">Multiplayer</button>';
+
+    if (playBtn && playBtn.parentElement) {
+      playBtn.insertAdjacentElement("beforebegin", wrap);
+    } else {
+      wrap.style.position = "fixed";
+      wrap.style.bottom = "14px";
+      wrap.style.right = "14px";
+      document.body.appendChild(wrap);
+    }
+
+    document.getElementById("ss360-v3-sp").addEventListener("click", function () {
+      setMode("single");
+    });
+    document.getElementById("ss360-v3-mp").addEventListener("click", function () {
+      setMode("multi");
+    });
+
+    setMode(mode);
+  }
+
+  mountButtons();
+  setInterval(mountButtons, 700);
+})();
+</script>
+<!-- ==================== /SKY 360: CANCEL BLOCK VIA CODE + PLAY & MODE BUTTONS ==================== -->
 
 </body>
 </html>
