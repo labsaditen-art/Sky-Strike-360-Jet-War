@@ -2409,6 +2409,81 @@ window.addEventListener("DOMContentLoaded", function () {
 });
 </script>
 <!-- ==================== /SKY STRIKE 360: PODIUM REWARDS (1ST, 2ND, 3RD) ==================== -->
+<!-- ==================== SKY STRIKE 360: 10-MIN LEVEL TIMER & SPEED RAMP ==================== -->
+<style>
+  #ss360-lvl-hud {
+    position: fixed;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 99998;
+    padding: 5px 12px;
+    border-radius: 999px;
+    border: 1px solid #f59e0b;
+    background: rgba(15, 23, 42, 0.88);
+    color: #fde68a;
+    font-family: system-ui, sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+</style>
+
+<div id="ss360-lvl-hud">⏱️ Lvl <span id="ss360-lvl-num">1</span> · <span id="ss360-lvl-time">10:00</span> · ⚡<span id="ss360-lvl-spd">1.0</span>x</div>
+
+<script>
+window.addEventListener("DOMContentLoaded", function () {
+  try {
+    const LEVEL_DURATION_SEC = 600; // විනාඩි 10 = තත්පර 600
+    let levelNum = 1;
+    let remainingSec = LEVEL_DURATION_SEC;
+
+    function formatTime(sec) {
+      const s = Math.max(0, Math.floor(sec));
+      const m = Math.floor(s / 60);
+      const rem = s % 60;
+      return String(m).padStart(2, "0") + ":" + String(rem).padStart(2, "0");
+    }
+
+    function updateSpeedAndHud() {
+      const elapsed = LEVEL_DURATION_SEC - remainingSec;
+      const progress = Math.max(0, Math.min(1, elapsed / LEVEL_DURATION_SEC));
+      // Level එක ඇතුළේ කාලය යනකොට speed එක 1.0x ඉඳන් 2.0x දක්වා වැඩි වෙනවා
+      const speedMult = Number((1.0 + progress * 1.0 + (levelNum - 1) * 0.1).toFixed(2));
+
+      document.body.dataset.levelNum = String(levelNum);
+      document.body.dataset.speedMult = String(speedMult);
+      document.documentElement.style.setProperty("--ss360-speed", String(speedMult));
+
+      // Canvas animation speed එකටත් subtle boost එකක් දෙනවා
+      const cv = document.querySelector("canvas");
+      if (cv) {
+        cv.dataset.speedMult = String(speedMult);
+      }
+
+      const lvlEl = document.getElementById("ss360-lvl-num");
+      const timeEl = document.getElementById("ss360-lvl-time");
+      const spdEl = document.getElementById("ss360-lvl-spd");
+      if (lvlEl) lvlEl.textContent = String(levelNum);
+      if (timeEl) timeEl.textContent = formatTime(remainingSec);
+      if (spdEl) spdEl.textContent = speedMult.toFixed(1);
+    }
+
+    updateSpeedAndHud();
+
+    setInterval(function () {
+      remainingSec -= 1;
+      if (remainingSec <= 0) {
+        levelNum += 1;
+        remainingSec = LEVEL_DURATION_SEC;
+      }
+      updateSpeedAndHud();
+    }, 1000);
+  } catch (e) {}
+});
+</script>
+<!-- ==================== /SKY STRIKE 360: 10-MIN LEVEL TIMER & SPEED RAMP ==================== -->
 
 </body>
 </html>
