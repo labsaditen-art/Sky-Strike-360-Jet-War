@@ -3432,6 +3432,91 @@ window.addEventListener("DOMContentLoaded", function () {
 })();
 </script>
 <!-- ==================== /SKY STRIKE 360: REMOVE TOP TIMER ==================== -->
+<!-- ==================== SKY STRIKE 360: ALLOW SWITCHING TO NEW JET ==================== -->
+<script>
+(function () {
+  const SHOP_KEY = "skystrike360_original_addon_v1";
+  let manualJetOverride = null;
+
+  function loadShop() {
+    let d = { coins: 0, unlockedJets: [], selectedJet: null, unlockedMaps: [], selectedMap: null };
+    try {
+      const raw = JSON.parse(localStorage.getItem(SHOP_KEY) || "null");
+      if (raw && typeof raw === "object") d = Object.assign(d, raw);
+    } catch (e) {}
+    if (!Array.isArray(d.unlockedJets)) d.unlockedJets = [];
+    if (!Array.isArray(d.unlockedMaps)) d.unlockedMaps = [];
+    return d;
+  }
+
+  function saveShop(d) {
+    try { localStorage.setItem(SHOP_KEY, JSON.stringify(d)); } catch (e) {}
+  }
+
+  function applyManualJet(jetNum) {
+    if (!jetNum) return;
+    manualJetOverride = Number(jetNum);
+
+    const d = loadShop();
+    if (!d.unlockedJets.includes(manualJetOverride)) {
+      d.unlockedJets.push(manualJetOverride);
+    }
+    d.selectedJet = manualJetOverride;
+    saveShop(d);
+
+    // පහළ card එකේ text එක අලුත් jet එකට update කරන්න
+    const titleEl = document.getElementById("ss360-clean-selected-jet-title");
+    const box = document.getElementById("ss360-clean-selected-jet");
+    if (titleEl) titleEl.textContent = "Jet Pack #" + manualJetOverride;
+    if (box) box.style.display = "flex";
+  }
+
+  document.addEventListener("click", function (e) {
+    const btn = e.target && e.target.closest ? e.target.closest("button") : null;
+    if (!btn) return;
+
+    const label = (btn.textContent || "").trim();
+    if (!/select|equip|buy/i.test(label)) return;
+
+    const row = btn.closest("div");
+    const combinedText = (row ? row.textContent : "") + " " + label;
+    const match =
+      combinedText.match(/Jet\s*Pack\s*#\s*(\d+)/i) ||
+      combinedText.match(/#\s*(\d+)/) ||
+      combinedText.match(/\b(\d+)\b/);
+
+    if (match && match[1]) {
+      const picked = Number(match[1]);
+      applyManualJet(picked);
+
+      // පරණ jet එක ආයේ overwrite කරනවා නම්, තත්පර 1.5ක් යනකම් නැවත අලුත් එක තබා ගන්න
+      let ticks = 0;
+      const guard = setInterval(function () {
+        ticks++;
+        if (manualJetOverride) {
+          const cur = loadShop();
+          if (Number(cur.selectedJet) !== manualJetOverride) {
+            cur.selectedJet = manualJetOverride;
+            saveShop(cur);
+          }
+          const titleEl = document.getElementById("ss360-clean-selected-jet-title");
+          if (titleEl && titleEl.textContent !== "Jet Pack #" + manualJetOverride) {
+            titleEl.textContent = "Jet Pack #" + manualJetOverride;
+          }
+        }
+        if (ticks >= 10) clearInterval(guard);
+      }, 150);
+    }
+  }, true);
+
+  // Page load වෙද්දී කලින් තෝරපු jet එක තියෙනවා නම් එය පවත්වා ගන්න
+  const initial = loadShop();
+  if (initial.selectedJet) {
+    manualJetOverride = Number(initial.selectedJet);
+  }
+})();
+</script>
+<!-- ==================== /SKY STRIKE 360: ALLOW SWITCHING TO NEW JET ==================== -->
 
 </body>
 </html>
