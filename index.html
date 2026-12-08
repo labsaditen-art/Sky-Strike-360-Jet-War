@@ -4947,6 +4947,47 @@ window.addEventListener("DOMContentLoaded", function () {
 })();
 </script>
 <!-- ==================== /SKY 360: PERSISTENT DOCK + MENU HIDE ON PLAY ==================== -->
+<!-- ==================== SKY 360: DIRECT PLAY TRIGGER (NO MENU HIDE) ==================== -->
+<script>
+(function () {
+  function attachDirectPlay() {
+    const go = document.getElementById("ss360-fix-go") || document.getElementById("ss360-dock-go-btn");
+    if (!go) return;
+
+    go.onclick = function (e) {
+      if (e) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+
+      const oldModal = document.getElementById("ss360-play-mode-modal");
+      if (oldModal) oldModal.style.setProperty("display", "none", "important");
+
+      // තිරයේ පේන මුල් Play / Launch බටන් එක සොයා click කිරීම
+      const candidates = Array.from(document.querySelectorAll("button, a, div"));
+      const realPlay = candidates.find(function (el) {
+        if (el.closest("#ss360-phone-start-dock")) return false;
+        if (el.children.length > 3) return false;
+        const txt = (el.textContent || "").trim();
+        return /^(LAUNCH\s*LEVEL|PLAY|START\s*GAME|START)$/i.test(txt);
+      });
+
+      if (realPlay) {
+        try {
+          realPlay.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, view: window }));
+        } catch (err) {}
+        if (typeof realPlay.click === "function") {
+          try { realPlay.click(); } catch (err) {}
+        }
+      }
+    };
+  }
+
+  attachDirectPlay();
+  setInterval(attachDirectPlay, 500);
+})();
+</script>
+<!-- ==================== /SKY 360: DIRECT PLAY TRIGGER (NO MENU HIDE) ==================== -->
 
 </body>
 </html>
