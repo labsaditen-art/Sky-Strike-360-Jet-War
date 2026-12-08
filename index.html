@@ -2484,6 +2484,92 @@ window.addEventListener("DOMContentLoaded", function () {
 });
 </script>
 <!-- ==================== /SKY STRIKE 360: 10-MIN LEVEL TIMER & SPEED RAMP ==================== -->
+<!-- ==================== SKY STRIKE 360: SYNC GAME COINS TO JETS/MAPS SHOP ==================== -->
+<script>
+window.addEventListener("DOMContentLoaded", function () {
+  try {
+    const SHOP_KEY = "skystrike360_original_addon_v1";
+
+    function findBestGameCoins() {
+      let best = 0;
+      try {
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (!k || k === SHOP_KEY || k.includes("skystrike360")) continue;
+          const raw = localStorage.getItem(k);
+          if (!raw) continue;
+
+          const numVal = Number(raw);
+          if (!Number.isNaN(numVal) && Number.isFinite(numVal) && numVal > best && numVal < 100000000) {
+            best = Math.floor(numVal);
+          }
+
+          if (raw.startsWith("{")) {
+            try {
+              const obj = JSON.parse(raw);
+              if (obj && typeof obj === "object") {
+                ["coins", "totalCoins", "coin", "gold", "money"].forEach(function (prop) {
+                  const v = Number(obj[prop]);
+                  if (!Number.isNaN(v) && Number.isFinite(v) && v > best && v < 100000000) {
+                    best = Math.floor(v);
+                  }
+                });
+              }
+            } catch (e) {}
+          }
+        }
+      } catch (e) {}
+
+      // Fallback: screen එකේ පේන "Coins: 20024" වගේ text එකකින් ගන්නවා
+      try {
+        const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+        let node;
+        while ((node = walker.nextNode())) {
+          const txt = (node.nodeValue || "").trim();
+          const m = txt.match(/^Coins?\s*:\s*([0-9,]+)/i);
+          if (m && m[1]) {
+            const parsed = Number(m[1].replace(/,/g, ""));
+            if (!Number.isNaN(parsed) && parsed > best) {
+              best = Math.floor(parsed);
+            }
+          }
+        }
+      } catch (e) {}
+
+      return best;
+    }
+
+    function syncShopCoins() {
+      const gameCoins = findBestGameCoins();
+      if (!gameCoins || gameCoins <= 0) return;
+
+      let d = {
+        coins: 0,
+        unlockedJets: [],
+        selectedJet: null,
+        unlockedMaps: [],
+        selectedMap: null
+      };
+      try {
+        const saved = JSON.parse(localStorage.getItem(SHOP_KEY) || "null");
+        if (saved && typeof saved === "object") d = Object.assign(d, saved);
+      } catch (e) {}
+
+      if ((Number(d.coins) || 0) < gameCoins) {
+        d.coins = gameCoins;
+        try { localStorage.setItem(SHOP_KEY, JSON.stringify(d)); } catch (e) {}
+        if (typeof window.ss360Render === "function") {
+          window.ss360Render();
+        }
+      }
+    }
+
+    syncShopCoins();
+    setInterval(syncShopCoins, 1500);
+  } catch (e) {}
+});
+</script>
+<!-- ==================== /SKY STRIKE 360: SYNC GAME COINS TO JETS/MAPS SHOP ==================== -->
 
 </body>
 </html>
