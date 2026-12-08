@@ -3255,6 +3255,89 @@ window.addEventListener("DOMContentLoaded", function () {
 })();
 </script>
 <!-- ==================== /SKY STRIKE 360: FIX DOUBLE TEXT & SHOW SELECTED JET ==================== -->
+<!-- ==================== SKY STRIKE 360: FIX BUY & SELECT JET DISPLAY ==================== -->
+<script>
+(function () {
+  const SHOP_KEY = "skystrike360_original_addon_v1";
+
+  function loadData() {
+    let d = { coins: 0, unlockedJets: [], selectedJet: null, unlockedMaps: [], selectedMap: null };
+    try {
+      const raw = JSON.parse(localStorage.getItem(SHOP_KEY) || "null");
+      if (raw && typeof raw === "object") d = Object.assign(d, raw);
+    } catch (e) {}
+    if (!Array.isArray(d.unlockedJets)) d.unlockedJets = [];
+    if (!Array.isArray(d.unlockedMaps)) d.unlockedMaps = [];
+    return d;
+  }
+
+  function saveData(d) {
+    try { localStorage.setItem(SHOP_KEY, JSON.stringify(d)); } catch (e) {}
+  }
+
+  function getLiveCoins() {
+    let maxCoins = 0;
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    let node;
+    while ((node = walker.nextNode())) {
+      const m = (node.nodeValue || "").trim().match(/Coins?\s*:\s*([0-9,]+)/i);
+      if (m && m[1]) {
+        const val = Number(m[1].replace(/,/g, ""));
+        if (!Number.isNaN(val) && val > maxCoins) maxCoins = val;
+      }
+    }
+    return maxCoins;
+  }
+
+  function extractNumberFromRow(btn) {
+    const row = btn.closest("div");
+    const txt = (row ? row.textContent : "") + " " + (btn.textContent || "");
+    const m = txt.match(/#\s*(\d+)/) || txt.match(/Jet\s*Pack\s*(\d+)/i) || txt.match(/(\d+)/);
+    return m && m[1] ? Number(m[1]) : null;
+  }
+
+  function forceShowJet(num) {
+    if (!num || Number.isNaN(num)) return;
+    const d = loadData();
+    if (!d.unlockedJets.includes(num)) d.unlockedJets.push(num);
+    d.selectedJet = num;
+    saveData(d);
+
+    const box = document.getElementById("ss360-clean-selected-jet");
+    const titleEl = document.getElementById("ss360-clean-selected-jet-title");
+    if (box && titleEl) {
+      box.style.display = "flex";
+      titleEl.textContent = "Jet Pack #" + num;
+    }
+  }
+
+  document.addEventListener("click", function (e) {
+    const btn = e.target && e.target.closest ? e.target.closest("button") : null;
+    if (!btn) return;
+    const label = (btn.textContent || "").trim();
+    if (/^(buy|select|equip)/i.test(label)) {
+      const num = extractNumberFromRow(btn);
+      if (num) {
+        const d = loadData();
+        const coinsNow = Math.max(Number(d.coins) || 0, getLiveCoins());
+        d.coins = coinsNow;
+        saveData(d);
+
+        setTimeout(function () {
+          forceShowJet(num);
+        }, 50);
+      }
+    }
+  }, true);
+
+  // Page load වෙද්දී දැනටමත් select වෙලා තියෙන jet එක පෙන්නන්න
+  const init = loadData();
+  if (init.selectedJet) {
+    forceShowJet(Number(init.selectedJet));
+  }
+})();
+</script>
+<!-- ==================== /SKY STRIKE 360: FIX BUY & SELECT JET DISPLAY ==================== -->
 
 </body>
 </html>
