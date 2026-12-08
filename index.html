@@ -2732,6 +2732,149 @@ window.addEventListener("DOMContentLoaded", function () {
 });
 </script>
 <!-- ==================== /SKY STRIKE 360: DISTINCT JET PACK STYLES & SHAPES ==================== -->
+<!-- ==================== SKY STRIKE 360: FORCE ACTIVE JET PACK & BILINGUAL CARD ==================== -->
+<style>
+  #ss360-jet-visual-card {
+    position: fixed;
+    bottom: 14px;
+    left: 12px;
+    z-index: 99999;
+    display: none;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 12px;
+    border-radius: 12px;
+    border: 2px solid #facc15;
+    background: rgba(15, 23, 42, 0.94);
+    color: #f8fafc;
+    font-family: system-ui, sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    pointer-events: none;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.65);
+  }
+</style>
+
+<div id="ss360-jet-visual-card">
+  <span id="ss360-jet-shape-icon" style="font-size:18px;">🚀</span>
+  <div>
+    <div id="ss360-jet-title">Jet Pack #1</div>
+    <div id="ss360-jet-bilingual" style="font-size:11px;color:#fde047;">Sky Falcon · අහස් උකුස්සා</div>
+  </div>
+</div>
+
+<script>
+window.addEventListener("DOMContentLoaded", function () {
+  try {
+    const SHOP_KEY = "skystrike360_original_addon_v1";
+
+    const PREFIXES = [
+      { en: "Sky Falcon", si: "අහස් උකුස්සා", icon: "🦅", hue: 200 },
+      { en: "Solar Flare", si: "සූර්ය ගිනිදැල්", icon: "☀️", hue: 40 },
+      { en: "Shadow Phantom", si: "සෙවනැලි හොල්මන", icon: "👻", hue: 280 },
+      { en: "Thunder Striker", si: "අකුණු ප්‍රහාරකයා", icon: "⚡", hue: 52 },
+      { en: "Frost Viper", si: "හිම නයා", icon: "❄️", hue: 185 },
+      { en: "Crimson Dragon", si: "රතු මකරා", icon: "🐉", hue: 355 },
+      { en: "Emerald Vortex", si: "මරකත සුළිසුළඟ", icon: "🌪️", hue: 145 },
+      { en: "Cosmic Nova", si: "තාරකා පිපිරුම", icon: "🌌", hue: 255 }
+    ];
+
+    const SUFFIXES = [
+      { en: "MK-I", si: "පළමු පෙළ", radius: "10px" },
+      { en: "Turbo", si: "ටර්බෝ වේගය", radius: "16px 4px 16px 4px" },
+      { en: "Prime", si: "සුපිරි මට්ටම", radius: "999px" },
+      { en: "Omega", si: "අවසන් බලය", radius: "6px 18px 6px 18px" }
+    ];
+
+    function getJetIdentity(num) {
+      const n = Math.max(1, Number(num) || 1);
+      const p = PREFIXES[(n - 1) % PREFIXES.length];
+      const s = SUFFIXES[Math.floor((n - 1) / PREFIXES.length) % SUFFIXES.length];
+      const hue = (p.hue + ((n * 17) % 30)) % 360;
+      return {
+        num: n,
+        enName: p.en + " " + s.en,
+        siName: p.si + " · " + s.si,
+        icon: p.icon,
+        radius: s.radius,
+        color: "hsl(" + hue + ", 88%, 58%)"
+      };
+    }
+
+    function readSelectedJet() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(SHOP_KEY) || "null");
+        if (raw && raw.selectedJet) return Number(raw.selectedJet);
+      } catch (e) {}
+      return null;
+    }
+
+    function forceSelectInLocalStorage(num) {
+      if (!num) return;
+      try {
+        const raw = JSON.parse(localStorage.getItem(SHOP_KEY) || "{}");
+        raw.selectedJet = Number(num);
+        if (!Array.isArray(raw.unlockedJets)) raw.unlockedJets = [];
+        if (!raw.unlockedJets.includes(Number(num))) {
+          raw.unlockedJets.push(Number(num));
+        }
+        localStorage.setItem(SHOP_KEY, JSON.stringify(raw));
+      } catch (e) {}
+    }
+
+    // Shop එකේ Jet Pack row එකක් click කළාම ඒ number එක අල්ලාගෙන save කරනවා
+    document.addEventListener("click", function (ev) {
+      try {
+        const target = ev.target;
+        if (!target) return;
+        const container = target.closest("[data-jet-id], [data-jet], tr, li, div");
+        const txt = (container && container.textContent) || (target.textContent) || "";
+        const match = txt.match(/Jet\s*Pack\s*#(\d+)/i);
+        if (match && match[1]) {
+          const pickedNum = Number(match[1]);
+          if (pickedNum >= 1 && pickedNum <= 500) {
+            forceSelectInLocalStorage(pickedNum);
+            setTimeout(syncActiveJetUI, 120);
+          }
+        }
+      } catch (e) {}
+    }, true);
+
+    function syncActiveJetUI() {
+      const selected = readSelectedJet();
+      const card = document.getElementById("ss360-jet-visual-card");
+      const iconEl = document.getElementById("ss360-jet-shape-icon");
+      const titleEl = document.getElementById("ss360-jet-title");
+      const biEl = document.getElementById("ss360-jet-bilingual");
+
+      if (!selected) {
+        if (card) card.style.display = "none";
+        return;
+      }
+
+      const info = getJetIdentity(selected);
+      document.body.dataset.jetNumber = String(info.num);
+      document.body.dataset.jetColor = info.color;
+      document.body.dataset.jetNameEn = info.enName;
+      document.body.dataset.jetNameSi = info.siName;
+
+      if (card && iconEl && titleEl && biEl) {
+        card.style.display = "flex";
+        card.style.borderColor = info.color;
+        card.style.borderRadius = info.radius;
+        iconEl.textContent = info.icon;
+        titleEl.textContent = "#" + info.num + " · " + info.enName;
+        titleEl.style.color = info.color;
+        biEl.textContent = info.siName;
+      }
+    }
+
+    syncActiveJetUI();
+    setInterval(syncActiveJetUI, 500);
+  } catch (e) {}
+});
+</script>
+<!-- ==================== /SKY STRIKE 360: FORCE ACTIVE JET PACK & BILINGUAL CARD ==================== -->
 
 </body>
 </html>
