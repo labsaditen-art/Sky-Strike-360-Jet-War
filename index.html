@@ -6476,6 +6476,136 @@ window.addEventListener("DOMContentLoaded", function () {
             loop();
         })();
     </script>
+    <!-- ==================== SKY 360: FIX LAUNCH, APP & SHARE BUTTONS ==================== -->
+<script>
+(function () {
+  function getCurrentLv() {
+    const sub = document.getElementById("subStatus");
+    const m = sub && sub.textContent ? sub.textContent.match(/Level\s*(\d+)/i) : null;
+    return m && m[1] ? Number(m[1]) : 1;
+  }
+
+  function getBestScoreText() {
+    const b = document.getElementById("menuBest");
+    return b && b.textContent ? b.textContent.trim() : "0";
+  }
+
+  function forceLaunchGame() {
+    const menu = document.getElementById("menuOverlay");
+    const hud = document.getElementById("hud");
+    const statusRow = document.getElementById("statusRow");
+    const empBtn = document.getElementById("empBtn");
+    const pauseModal = document.getElementById("pauseModal");
+
+    if (pauseModal) pauseModal.style.display = "none";
+    if (menu) {
+      menu.style.setProperty("display", "none", "important");
+      menu.style.setProperty("visibility", "hidden", "important");
+    }
+    if (hud) {
+      hud.style.setProperty("display", "flex", "important");
+      hud.style.setProperty("visibility", "visible", "important");
+    }
+    if (statusRow) {
+      statusRow.style.setProperty("display", "flex", "important");
+      statusRow.style.setProperty("visibility", "visible", "important");
+    }
+    if (empBtn) {
+      empBtn.style.setProperty("display", "flex", "important");
+      empBtn.style.setProperty("visibility", "visible", "important");
+    }
+
+    const canvas = document.getElementById("gameCanvas") || document.querySelector("canvas");
+    if (canvas) {
+      canvas.style.setProperty("display", "block", "important");
+      canvas.style.setProperty("visibility", "visible", "important");
+      canvas.style.setProperty("opacity", "1", "important");
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+
+    window.SS360_FORCE_PLAYING = true;
+  }
+
+  function handleAppInstall() {
+    if (window.deferredPrompt && typeof window.deferredPrompt.prompt === "function") {
+      try {
+        window.deferredPrompt.prompt();
+        window.deferredPrompt = null;
+        return;
+      } catch (e) {}
+    }
+    alert("📲 ෆෝන් එකේ Browser Menu (⋮ හෝ Share) ඔබා 'Add to Home Screen' / 'Install App' තෝරන්න.");
+  }
+
+  function handleShareScore() {
+    const lv = getCurrentLv();
+    const best = getBestScoreText();
+    const shareText = "✈️ Sky Strike - Level " + lv + " | Best Score: " + best;
+
+    if (navigator.share) {
+      navigator.share({
+        title: "Sky Strike: Raptor Ace",
+        text: shareText,
+        url: window.location.href
+      }).catch(function () {
+        alert(shareText);
+      });
+    } else if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(shareText).then(function () {
+        alert("📋 Share text copy වුණා:\n" + shareText);
+      }).catch(function () {
+        alert(shareText);
+      });
+    } else {
+      alert(shareText);
+    }
+  }
+
+  document.addEventListener("click", function (e) {
+    const btn = e.target && e.target.closest ? e.target.closest("button") : null;
+    if (!btn) return;
+
+    const id = btn.id || "";
+    const txt = (btn.textContent || "").trim();
+
+    if (id === "startGameBtn" || /LAUNCH\s*LEVEL/i.test(txt)) {
+      setTimeout(function () {
+        const menu = document.getElementById("menuOverlay");
+        if (menu && getComputedStyle(menu).display !== "none") {
+          forceLaunchGame();
+        }
+      }, 60);
+    } else if (id === "installBtn" || /\bAPP\b/i.test(txt)) {
+      e.preventDefault();
+      handleAppInstall();
+    } else if (id === "shareBtn" || /\bSHARE\b/i.test(txt)) {
+      e.preventDefault();
+      handleShareScore();
+    }
+  }, false);
+
+  // Return to Hangar එබුවම menu එක ආයේ පෙන්වන්න
+  document.addEventListener("click", function (e) {
+    const btn = e.target && e.target.closest ? e.target.closest("#hangarBtn") : null;
+    if (!btn) return;
+    window.SS360_FORCE_PLAYING = false;
+    const menu = document.getElementById("menuOverlay");
+    const hud = document.getElementById("hud");
+    const statusRow = document.getElementById("statusRow");
+    const empBtn = document.getElementById("empBtn");
+    if (hud) hud.style.display = "none";
+    if (statusRow) statusRow.style.display = "none";
+    if (empBtn) empBtn.style.display = "none";
+    if (menu) {
+      menu.style.setProperty("display", "flex", "important");
+      menu.style.setProperty("visibility", "visible", "important");
+    }
+  }, false);
+})();
+</script>
+<!-- ==================== /SKY 360: FIX LAUNCH, APP & SHARE BUTTONS ==================== -->
+
 </body>
 </html>
 
