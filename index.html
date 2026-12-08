@@ -4146,6 +4146,88 @@ window.addEventListener("DOMContentLoaded", function () {
 })();
 </script>
 <!-- ==================== /SKY 360 FRESH GARAGE (V2) ==================== -->
+<!-- ==================== SKY 360: RESTORE SQUAD MATCH OPTION ==================== -->
+<style>
+  #sky360-squad-match-btn {
+    display: inline-flex !important;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 14px;
+    border-radius: 999px;
+    border: 1px solid rgba(250, 204, 21, 0.55);
+    background: rgba(15, 23, 42, 0.92);
+    color: #fde047;
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+    z-index: 9999;
+  }
+</style>
+
+<script>
+(function () {
+  function restoreSquadMatch() {
+    try {
+      // 1. දැනටමත් තියෙන Squad Match element එකක් සැඟවිලා නම් එය නැවත පෙන්වන්න
+      let foundExisting = false;
+      document.querySelectorAll("button, a, div, span").forEach(function (el) {
+        if (el.id === "sky360-squad-match-btn") return;
+        const txt = (el.textContent || "").trim();
+        if (el.children.length <= 2 && /^🏆?\s*Squad\s*Match$/i.test(txt)) {
+          el.style.setProperty("display", "inline-flex", "important");
+          el.style.setProperty("visibility", "visible", "important");
+          el.style.setProperty("opacity", "1", "important");
+          foundExisting = true;
+        }
+      });
+
+      // 2. තිබුණු element එකක් නැත්නම්, Coins/Best bar එකට උඩින් හෝ අසලින් Squad Match බටන් එකක් තබන්න
+      if (!foundExisting && !document.getElementById("sky360-squad-match-btn")) {
+        const coinsNode = Array.from(document.querySelectorAll("div, span, button")).find(function (el) {
+          return el.children.length <= 2 && /Coins\s*:/i.test((el.textContent || "").trim());
+        });
+
+        const btn = document.createElement("button");
+        btn.id = "sky360-squad-match-btn";
+        btn.type = "button";
+        btn.innerHTML = "<span>🏆</span><span>Squad Match</span>";
+
+        btn.addEventListener("click", function () {
+          // මුල් game එකේ Squad Match button එකක් සැඟවී තිබේ නම් එය click කිරීමට උත්සාහ කරන්න
+          const hiddenOriginal = Array.from(document.querySelectorAll("button, a, div")).find(function (el) {
+            return el.id !== "sky360-squad-match-btn" && /Squad\s*Match/i.test((el.textContent || "").trim());
+          });
+          if (hiddenOriginal && typeof hiddenOriginal.click === "function") {
+            hiddenOriginal.click();
+          } else {
+            window.dispatchEvent(new CustomEvent("sky360:squadMatch"));
+            alert("Squad Match mode ready!");
+          }
+        });
+
+        if (coinsNode && coinsNode.parentElement) {
+          const wrap = document.createElement("div");
+          wrap.style.margin = "8px 0 6px 0";
+          wrap.style.textAlign = "left";
+          wrap.appendChild(btn);
+          coinsNode.parentElement.insertBefore(wrap, coinsNode);
+        } else {
+          btn.style.position = "fixed";
+          btn.style.top = "68px";
+          btn.style.left = "14px";
+          document.body.appendChild(btn);
+        }
+      }
+    } catch (e) {}
+  }
+
+  restoreSquadMatch();
+  setInterval(restoreSquadMatch, 600);
+})();
+</script>
+<!-- ==================== /SKY 360: RESTORE SQUAD MATCH OPTION ==================== -->
 
 </body>
 </html>
