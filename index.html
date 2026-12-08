@@ -1,181 +1,584 @@
-<!-- ==================== NON-BLOCKING 2P MULTIPLAYER ==================== -->
-<style>
-  #mp-fab {
-    position: fixed;
-    bottom: 14px;
-    right: 14px;
-    z-index: 99999;
-    padding: 9px 13px;
-    border-radius: 999px;
-    border: 1px solid #38bdf8;
-    background: #0f172a;
-    color: #fff;
-    font-family: system-ui, sans-serif;
-    font-size: 12px;
-    font-weight: 700;
-    cursor: pointer;
-    box-shadow: 0 6px 18px rgba(0,0,0,0.45);
-  }
-  #mp-drawer {
-    display: none;
-    position: fixed;
-    bottom: 60px;
-    right: 14px;
-    z-index: 99999;
-    width: 265px;
-    background: rgba(15, 23, 42, 0.96);
-    color: #f8fafc;
-    padding: 10px;
-    border-radius: 12px;
-    border: 1px solid #38bdf8;
-    font-family: system-ui, sans-serif;
-    font-size: 12px;
-    box-shadow: 0 10px 25px rgba(0,0,0,0.55);
-  }
-  .mp-r { display: flex; gap: 5px; margin-bottom: 6px; align-items: center; }
-  .mp-i {
-    flex: 1; min-width: 0; padding: 5px 7px; border-radius: 6px;
-    border: 1px solid #334155; background: #020617; color: #fff; font-size: 12px;
-  }
-  .mp-b {
-    padding: 5px 8px; border-radius: 6px; border: none;
-    color: #fff; font-weight: 600; font-size: 11px; cursor: pointer;
-  }
-  #mp-chat {
-    height: 75px; overflow-y: auto; background: #020617;
-    padding: 5px; border-radius: 6px; margin-bottom: 6px; border: 1px solid #1e293b;
-  }
-</style>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Sky Strike 360 Jet War - 2P Arena</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #020617;
+      font-family: system-ui, -apple-system, sans-serif;
+      color: #f8fafc;
+    }
+    #gameCanvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      background: radial-gradient(circle at center, #0f172a 0%, #020617 100%);
+    }
+    #hud {
+      position: fixed;
+      top: 10px;
+      left: 10px;
+      z-index: 20;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    #fire-btn {
+      position: fixed;
+      bottom: 22px;
+      left: 22px;
+      z-index: 25;
+      width: 74px;
+      height: 74px;
+      border-radius: 50%;
+      border: 2px solid #f97316;
+      background: rgba(234, 88, 12, 0.85);
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(234, 88, 12, 0.45);
+    }
+    #mp-fab {
+      position: fixed;
+      bottom: 22px;
+      right: 16px;
+      z-index: 50;
+      padding: 10px 14px;
+      border-radius: 999px;
+      border: 1px solid #38bdf8;
+      background: #0f172a;
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5);
+    }
+    #mp-drawer {
+      display: none;
+      position: fixed;
+      bottom: 72px;
+      right: 16px;
+      z-index: 50;
+      width: 275px;
+      max-width: calc(100vw - 32px);
+      background: rgba(15, 23, 42, 0.96);
+      border: 1px solid #38bdf8;
+      border-radius: 12px;
+      padding: 10px;
+      font-size: 12px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65);
+    }
+    .mp-row {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 6px;
+      align-items: center;
+    }
+    .mp-inp {
+      flex: 1;
+      min-width: 0;
+      padding: 6px 8px;
+      border-radius: 6px;
+      border: 1px solid #334155;
+      background: #020617;
+      color: #ffffff;
+      font-size: 12px;
+      touch-action: manipulation;
+    }
+    .mp-btn {
+      padding: 6px 9px;
+      border-radius: 6px;
+      border: none;
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 11px;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    #mp-chat {
+      height: 80px;
+      overflow-y: auto;
+      background: #020617;
+      border: 1px solid #1e293b;
+      border-radius: 6px;
+      padding: 6px;
+      margin-bottom: 6px;
+      touch-action: pan-y;
+    }
+    .mp-msg {
+      margin-bottom: 3px;
+      line-height: 1.3;
+      word-break: break-word;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="gameCanvas"></canvas>
 
-<button id="mp-fab" type="button" onclick="mpToggleDrawer()">✈️ 2P</button>
-
-<div id="mp-drawer">
-  <div class="mp-r">
-    <button class="mp-b" style="background:#0284c7" type="button" onclick="mpCreate()">Create</button>
-    <input id="mp-code" class="mp-i" type="text" placeholder="Code" maxlength="6">
-    <button class="mp-b" style="background:#16a34a" type="button" onclick="mpJoin()">Join</button>
+  <div id="hud">
+    <span>SCORE: <b id="hud-score">0</b></span>
+    <span>🪙 <b id="hud-coins">0</b></span>
+    <span>❤️ <b id="hud-hp">100</b></span>
   </div>
-  <div id="mp-st" style="color:#fde047;margin-bottom:5px;">Status: Off</div>
-  <div style="margin-bottom:6px;">🪙 <b id="mp-c">0</b> | Me: <b id="mp-my">0</b> | Rival: <b id="mp-op">0</b></div>
-  <div class="mp-r">
-    <button class="mp-b" style="background:#9333ea;flex:1" type="button" onclick="mpStart()">60s Match</button>
-    <button id="mp-mic" class="mp-b" style="background:#ea580c" type="button" onclick="mpMic()">🎙️ Off</button>
+
+  <button id="fire-btn" type="button">FIRE</button>
+
+  <button id="mp-fab" type="button" onclick="mpToggleDrawer()">✈️ 2P Arena</button>
+
+  <div id="mp-drawer">
+    <div class="mp-row">
+      <button class="mp-btn" style="background:#0284c7" type="button" onclick="mpCreate()">Create</button>
+      <input id="mp-code" class="mp-inp" type="text" placeholder="Code" maxlength="6" />
+      <button class="mp-btn" style="background:#16a34a" type="button" onclick="mpJoin()">Join</button>
+    </div>
+
+    <div id="mp-status" style="color:#fde047;margin-bottom:5px;">Status: Offline</div>
+    <div style="margin-bottom:6px;">
+      Me: <b id="mp-me">0</b> | Rival: <b id="mp-rival">0</b> | 🪙 <b id="mp-coins">0</b>
+    </div>
+
+    <div class="mp-row">
+      <button class="mp-btn" style="background:#9333ea;flex:1" type="button" onclick="mpStartMatch()">Start 60s Match</button>
+      <button id="mp-mic" class="mp-btn" style="background:#ea580c" type="button" onclick="mpToggleMic()">🎙️ Off</button>
+    </div>
+
+    <div id="mp-chat"></div>
+
+    <div class="mp-row" style="margin-bottom:0">
+      <input id="mp-chat-inp" class="mp-inp" type="text" placeholder="Chat with rival..." onkeydown="if(event.key==='Enter') mpSendChat()" />
+      <button class="mp-btn" style="background:#2563eb" type="button" onclick="mpSendChat()">Send</button>
+    </div>
+
+    <audio id="mp-audio" autoplay playsinline></audio>
   </div>
-  <div id="mp-chat"></div>
-  <div class="mp-r" style="margin-bottom:0">
-    <input id="mp-msg" class="mp-i" type="text" placeholder="Chat..." onkeydown="if(event.key==='Enter')mpSend()">
-    <button class="mp-b" style="background:#2563eb" type="button" onclick="mpSend()">Send</button>
-  </div>
-  <audio id="mp-aud" autoplay playsinline></audio>
-</div>
 
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script>
-(() => {
-  const KEY = "skystrike_360_coins_v1";
-  let peer, conn, call, stream, micOn = false, my = 0, op = 0, active = false, timer;
-  let coins = Number(localStorage.getItem(KEY) || 0);
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
+  <script>
+    (function () {
+      const COIN_STORAGE_KEY = "skystrike_360_jetwar_coins";
+      let coins = 0;
+      try {
+        coins = Number(localStorage.getItem(COIN_STORAGE_KEY) || 0);
+      } catch (e) {
+        coins = 0;
+      }
 
-  const ui = () => {
-    document.getElementById("mp-c").textContent = coins;
-    document.getElementById("mp-my").textContent = my;
-    document.getElementById("mp-op").textContent = op;
-  };
-  const st = (t) => document.getElementById("mp-st").textContent = "Status: " + t;
-  const log = (t) => {
-    const b = document.getElementById("mp-chat");
-    const d = document.createElement("div");
-    d.textContent = t;
-    b.appendChild(d);
-    b.scrollTop = b.scrollHeight;
-  };
-  const getMic = async () => {
-    if (stream) return stream;
-    stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
-    stream.getAudioTracks().forEach(tr => tr.enabled = micOn);
-    return stream;
-  };
-  const bindCall = (c) => c.on("stream", (rs) => {
-    const a = document.getElementById("mp-aud");
-    a.srcObject = rs;
-    a.play().catch(() => {});
-    log("🔊 Voice connected!");
-  });
-  const bindConn = (dc) => {
-    dc.on("open", () => { st("Connected!"); dc.send({ t: "s", v: my }); });
-    dc.on("data", (p) => {
-      if (!p) return;
-      if (p.t === "c") log("Rival: " + p.v);
-      if (p.t === "s") { op = Number(p.v) || 0; ui(); }
-      if (p.t === "m") run(false);
-    });
-  };
-  const run = (send) => {
-    clearTimeout(timer); my = 0; op = 0; active = true; ui();
-    log("🚀 60s Match started!");
-    if (send && conn && conn.open) conn.send({ t: "m" });
-    timer = setTimeout(() => {
-      active = false;
-      if (my > op) { coins += 250; localStorage.setItem(KEY, coins); log("🏆 You WON! +250 Coins"); }
-      else if (my < op) log("😅 Rival won!");
-      else { coins += 50; localStorage.setItem(KEY, coins); log("🤝 Draw! +50 Coins"); }
-      ui();
-    }, 60000);
-  };
+      const canvas = document.getElementById("gameCanvas");
+      const ctx = canvas.getContext("2d");
 
-  window.mpToggleDrawer = () => {
-    const el = document.getElementById("mp-drawer");
-    el.style.display = el.style.display === "block" ? "none" : "block";
-  };
-  window.mpCreate = () => {
-    if (peer) peer.destroy();
-    const code = String(Math.floor(100000 + Math.random() * 900000));
-    peer = new Peer("ss360-" + code);
-    peer.on("open", () => { st("Code: " + code); log("🔑 Code: " + code); });
-    peer.on("connection", (dc) => { conn = dc; bindConn(conn); });
-    peer.on("call", async (c) => {
-      call = c;
-      try { c.answer(await getMic()); } catch { c.answer(); }
-      bindCall(c);
-    });
-  };
-  window.mpJoin = () => {
-    const code = document.getElementById("mp-code").value.trim();
-    if (!code) return;
-    if (peer) peer.destroy();
-    const hid = "ss360-" + code;
-    peer = new Peer();
-    peer.on("open", async () => {
-      st("Joining " + code);
-      conn = peer.connect(hid);
-      bindConn(conn);
-      try { call = peer.call(hid, await getMic()); if (call) bindCall(call); } catch {}
-    });
-  };
-  window.mpMic = async () => {
-    try {
-      const s = await getMic();
-      micOn = !micOn;
-      s.getAudioTracks().forEach(tr => tr.enabled = micOn);
-      document.getElementById("mp-mic").textContent = micOn ? "🎙️ On" : "🎙️ Off";
-    } catch { log("⚠️ Mic permission denied"); }
-  };
-  window.mpSend = () => {
-    const inp = document.getElementById("mp-msg");
-    const v = inp.value.trim();
-    if (!v) return;
-    log("Me: " + v);
-    if (conn && conn.open) conn.send({ t: "c", v });
-    inp.value = "";
-  };
-  window.mpStart = () => run(true);
-  window.addMultiplayerPoint = (p = 10) => {
-    if (!active) return;
-    my += Number(p) || 10;
-    ui();
-    if (conn && conn.open) conn.send({ t: "s", v: my });
-  };
-  ui();
-})();
-</script>
-<!-- ==================== /NON-BLOCKING 2P MULTIPLAYER ==================== -->
+      function resizeCanvas() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+      }
+      window.addEventListener("resize", resizeCanvas);
+      resizeCanvas();
+
+      const keys = {};
+      window.addEventListener("keydown", (e) => {
+        keys[e.key.toLowerCase()] = true;
+        if (e.key === " ") shootBullet();
+      });
+      window.addEventListener("keyup", (e) => {
+        keys[e.key.toLowerCase()] = false;
+      });
+
+      const player = {
+        x: canvas.width / 2,
+        y: canvas.height / 2,
+        angle: -Math.PI / 2,
+        speed: 4.2,
+        hp: 100,
+        score: 0
+      };
+
+      let bullets = [];
+      let enemies = [];
+      let stars = Array.from({ length: 70 }, () => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        r: Math.random() * 1.8 + 0.5,
+        s: Math.random() * 1.2 + 0.3
+      }));
+
+      let pointerActive = false;
+      let pointerTarget = { x: player.x, y: player.y };
+
+      canvas.addEventListener("pointerdown", (e) => {
+        pointerActive = true;
+        pointerTarget = { x: e.clientX, y: e.clientY };
+      });
+      canvas.addEventListener("pointermove", (e) => {
+        if (!pointerActive) return;
+        pointerTarget = { x: e.clientX, y: e.clientY };
+      });
+      canvas.addEventListener("pointerup", () => {
+        pointerActive = false;
+      });
+
+      function shootBullet() {
+        bullets.push({
+          x: player.x + Math.cos(player.angle) * 22,
+          y: player.y + Math.sin(player.angle) * 22,
+          vx: Math.cos(player.angle) * 9,
+          vy: Math.sin(player.angle) * 9,
+          life: 65
+        });
+      }
+
+      document.getElementById("fire-btn").addEventListener("click", shootBullet);
+
+      function spawnEnemy() {
+        const edge = Math.floor(Math.random() * 4);
+        let x = 0, y = 0;
+        if (edge === 0) { x = Math.random() * canvas.width; y = -20; }
+        else if (edge === 1) { x = canvas.width + 20; y = Math.random() * canvas.height; }
+        else if (edge === 2) { x = Math.random() * canvas.width; y = canvas.height + 20; }
+        else { x = -20; y = Math.random() * canvas.height; }
+
+        enemies.push({
+          x, y,
+          r: 16,
+          speed: 1.7 + Math.random() * 1.1
+        });
+      }
+
+      setInterval(spawnEnemy, 1100);
+
+      function syncHud() {
+        document.getElementById("hud-score").textContent = player.score;
+        document.getElementById("hud-coins").textContent = coins;
+        document.getElementById("hud-hp").textContent = Math.max(0, Math.floor(player.hp));
+        document.getElementById("mp-coins").textContent = coins;
+        document.getElementById("mp-me").textContent = mpMyScore;
+        document.getElementById("mp-rival").textContent = mpOppScore;
+      }
+
+      function updateGame() {
+        let dx = 0, dy = 0;
+        if (keys["w"] || keys["arrowup"]) dy -= 1;
+        if (keys["s"] || keys["arrowdown"]) dy += 1;
+        if (keys["a"] || keys["arrowleft"]) dx -= 1;
+        if (keys["d"] || keys["arrowright"]) dx += 1;
+
+        if (dx !== 0 || dy !== 0) {
+          const len = Math.hypot(dx, dy);
+          player.x += (dx / len) * player.speed;
+          player.y += (dy / len) * player.speed;
+          player.angle = Math.atan2(dy, dx);
+        } else if (pointerActive) {
+          const ang = Math.atan2(pointerTarget.y - player.y, pointerTarget.x - player.x);
+          const dist = Math.hypot(pointerTarget.x - player.x, pointerTarget.y - player.y);
+          player.angle = ang;
+          if (dist > 8) {
+            player.x += Math.cos(ang) * player.speed;
+            player.y += Math.sin(ang) * player.speed;
+          }
+        }
+
+        player.x = Math.max(20, Math.min(canvas.width - 20, player.x));
+        player.y = Math.max(20, Math.min(canvas.height - 20, player.y));
+
+        bullets.forEach((b) => {
+          b.x += b.vx;
+          b.y += b.vy;
+          b.life -= 1;
+        });
+        bullets = bullets.filter((b) => b.life > 0);
+
+        enemies.forEach((en) => {
+          const ang = Math.atan2(player.y - en.y, player.x - en.x);
+          en.x += Math.cos(ang) * en.speed;
+          en.y += Math.sin(ang) * en.speed;
+
+          bullets.forEach((b) => {
+            if (Math.hypot(b.x - en.x, b.y - en.y) < en.r + 6) {
+              en.dead = true;
+              b.life = 0;
+              player.score += 10;
+              if (typeof window.mpAddScore === "function") {
+                window.mpAddScore(10);
+              }
+              syncHud();
+            }
+          });
+
+          if (Math.hypot(player.x - en.x, player.y - en.y) < en.r + 16) {
+            en.dead = true;
+            player.hp -= 15;
+            if (player.hp <= 0) {
+              player.hp = 100;
+              player.score = 0;
+            }
+            syncHud();
+          }
+        });
+
+        enemies = enemies.filter((en) => !en.dead);
+      }
+
+      function drawGame() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        ctx.fillStyle = "#94a3b8";
+        stars.forEach((s) => {
+          s.y += s.s;
+          if (s.y > canvas.height) {
+            s.y = 0;
+            s.x = Math.random() * canvas.width;
+          }
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        bullets.forEach((b) => {
+          ctx.fillStyle = "#fde047";
+          ctx.beginPath();
+          ctx.arc(b.x, b.y, 4, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        enemies.forEach((en) => {
+          ctx.fillStyle = "#ef4444";
+          ctx.beginPath();
+          ctx.arc(en.x, en.y, en.r, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        ctx.save();
+        ctx.translate(player.x, player.y);
+        ctx.rotate(player.angle);
+        ctx.fillStyle = "#38bdf8";
+        ctx.beginPath();
+        ctx.moveTo(22, 0);
+        ctx.lineTo(-16, -13);
+        ctx.lineTo(-9, 0);
+        ctx.lineTo(-16, 13);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function loop() {
+        updateGame();
+        drawGame();
+        requestAnimationFrame(loop);
+      }
+
+      // ==================== 2P MULTIPLAYER + VOICE + CHAT + REWARD ====================
+      let peer = null;
+      let conn = null;
+      let call = null;
+      let localStream = null;
+      let micOn = false;
+      let mpMyScore = 0;
+      let mpOppScore = 0;
+      let mpActive = false;
+      let mpTimer = null;
+
+      function mpSetStatus(msg) {
+        const el = document.getElementById("mp-status");
+        if (el) el.textContent = "Status: " + msg;
+      }
+
+      function mpLog(text) {
+        const box = document.getElementById("mp-chat");
+        if (!box) return;
+        const row = document.createElement("div");
+        row.className = "mp-msg";
+        row.textContent = text;
+        box.appendChild(row);
+        box.scrollTop = box.scrollHeight;
+      }
+
+      function saveCoins() {
+        try {
+          localStorage.setItem(COIN_STORAGE_KEY, String(coins));
+        } catch (e) {}
+      }
+
+      async function getMic() {
+        if (localStream) return localStream;
+        localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+        localStream.getAudioTracks().forEach((t) => { t.enabled = micOn; });
+        return localStream;
+      }
+
+      function bindCall(c) {
+        if (!c) return;
+        c.on("stream", (remoteStream) => {
+          const aud = document.getElementById("mp-audio");
+          if (aud) {
+            aud.srcObject = remoteStream;
+            aud.play().catch(() => {});
+          }
+          mpLog("🔊 Voice connected!");
+        });
+      }
+
+      function runMatch(broadcast) {
+        clearTimeout(mpTimer);
+        mpMyScore = 0;
+        mpOppScore = 0;
+        mpActive = true;
+        syncHud();
+        mpLog("🚀 60s Match started!");
+
+        if (broadcast && conn && conn.open) {
+          conn.send({ type: "start" });
+        }
+
+        mpTimer = setTimeout(() => {
+          mpActive = false;
+          if (mpMyScore > mpOppScore) {
+            coins += 250;
+            saveCoins();
+            mpLog("🏆 You WON! +250 Coins!");
+          } else if (mpMyScore < mpOppScore) {
+            mpLog("😅 Rival won this match!");
+          } else {
+            coins += 50;
+            saveCoins();
+            mpLog("🤝 Draw! +50 Coins!");
+          }
+          syncHud();
+        }, 60000);
+      }
+
+      function bindConn(dc) {
+        if (!dc) return;
+        dc.on("open", () => {
+          mpSetStatus("Connected!");
+          mpLog("✅ Rival joined!");
+          dc.send({ type: "score", value: mpMyScore });
+        });
+        dc.on("data", (data) => {
+          if (!data) return;
+          if (data.type === "chat") mpLog("Rival: " + String(data.value || ""));
+          if (data.type === "score") {
+            mpOppScore = Number(data.value) || 0;
+            syncHud();
+          }
+          if (data.type === "start") runMatch(false);
+        });
+      }
+
+      window.mpToggleDrawer = function () {
+        const d = document.getElementById("mp-drawer");
+        if (!d) return;
+        d.style.display = d.style.display === "block" ? "none" : "block";
+      };
+
+      window.mpCreate = function () {
+        if (typeof window.Peer === "undefined") {
+          mpLog("⚠️ PeerJS loading... wait 1s and tap again.");
+          return;
+        }
+        if (peer) peer.destroy();
+        const code = String(Math.floor(100000 + Math.random() * 900000));
+        peer = new window.Peer("skystrike360-" + code);
+        peer.on("open", () => {
+          mpSetStatus("Code: " + code);
+          mpLog("🔑 Room Code: " + code);
+        });
+        peer.on("connection", (dc) => {
+          conn = dc;
+          bindConn(conn);
+        });
+        peer.on("call", async (incoming) => {
+          call = incoming;
+          try {
+            incoming.answer(await getMic());
+          } catch (e) {
+            incoming.answer();
+          }
+          bindCall(incoming);
+        });
+      };
+
+      window.mpJoin = function () {
+        if (typeof window.Peer === "undefined") {
+          mpLog("⚠️ PeerJS loading... wait 1s and tap again.");
+          return;
+        }
+        const code = (document.getElementById("mp-code").value || "").trim();
+        if (!code) {
+          mpLog("⚠️ Enter room code.");
+          return;
+        }
+        if (peer) peer.destroy();
+        const hostId = "skystrike360-" + code;
+        peer = new window.Peer();
+        peer.on("open", async () => {
+          mpSetStatus("Joining " + code + "...");
+          conn = peer.connect(hostId);
+          bindConn(conn);
+          try {
+            const s = await getMic();
+            call = peer.call(hostId, s);
+            if (call) bindCall(call);
+          } catch (e) {}
+        });
+      };
+
+      window.mpToggleMic = async function () {
+        try {
+          const s = await getMic();
+          micOn = !micOn;
+          s.getAudioTracks().forEach((t) => { t.enabled = micOn; });
+          document.getElementById("mp-mic").textContent = micOn ? "🎙️ On" : "🎙️ Off";
+        } catch (e) {
+          mpLog("⚠️ Mic permission needed.");
+        }
+      };
+
+      window.mpSendChat = function () {
+        const inp = document.getElementById("mp-chat-inp");
+        const txt = (inp.value || "").trim();
+        if (!txt) return;
+        mpLog("Me: " + txt);
+        if (conn && conn.open) {
+          conn.send({ type: "chat", value: txt });
+        }
+        inp.value = "";
+      };
+
+      window.mpStartMatch = function () {
+        runMatch(true);
+      };
+
+      window.mpAddScore = function (pts) {
+        if (!mpActive) return;
+        mpMyScore += Number(pts) || 10;
+        syncHud();
+        if (conn && conn.open) {
+          conn.send({ type: "score", value: mpMyScore });
+        }
+      };
+
+      syncHud();
+      loop();
+    })();
+  </script>
+</body>
+</html>
