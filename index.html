@@ -4346,6 +4346,144 @@ window.addEventListener("DOMContentLoaded", function () {
 })();
 </script>
 <!-- ==================== /SKY 360: FORCE VISIBLE SQUAD MATCH ==================== -->
+<!-- ==================== SKY 360: SINGLE VS MULTIPLAYER ON PLAY CLICK ==================== -->
+<style>
+  #ss360-inline-squad-btn,
+  #ss360-inline-squad-note {
+    display: none !important;
+  }
+
+  #ss360-play-mode-modal {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 2147483647 !important;
+    background: rgba(2, 6, 23, 0.85) !important;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    font-family: system-ui, -apple-system, sans-serif;
+  }
+
+  #ss360-play-mode-box {
+    width: 100%;
+    max-width: 320px;
+    background: #0f172a;
+    border: 1px solid rgba(56, 189, 248, 0.5);
+    border-radius: 16px;
+    padding: 18px;
+    color: #f8fafc;
+    text-align: center;
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.75);
+  }
+
+  .ss360-mode-btn {
+    width: 100%;
+    padding: 11px 14px;
+    border-radius: 10px;
+    border: none;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    margin-bottom: 8px;
+  }
+</style>
+
+<div id="ss360-play-mode-modal">
+  <div id="ss360-play-mode-box">
+    <div style="font-size:16px;font-weight:800;color:#38bdf8;margin-bottom:6px;">SELECT MODE</div>
+    <div style="font-size:12px;color:#cbd5e1;margin-bottom:14px;">
+      ගේම් එක පටන් ගන්න කලින් mode එක තෝරන්න:
+    </div>
+
+    <button id="ss360-choose-single" class="ss360-mode-btn" type="button" style="background:#22c55e;color:#052e16;">
+      ✈️ Single Player
+    </button>
+
+    <button id="ss360-choose-multi" class="ss360-mode-btn" type="button" style="background:#facc15;color:#090d16;">
+      🏆 Multiplayer (Squad)
+    </button>
+
+    <button id="ss360-cancel-play" type="button" style="margin-top:4px;padding:7px 14px;border-radius:8px;border:1px solid #475569;background:transparent;color:#94a3b8;font-size:12px;font-weight:700;cursor:pointer;">
+      Cancel
+    </button>
+  </div>
+</div>
+
+<script>
+(function () {
+  const modal = document.getElementById("ss360-play-mode-modal");
+  const singleBtn = document.getElementById("ss360-choose-single");
+  const multiBtn = document.getElementById("ss360-choose-multi");
+  const cancelBtn = document.getElementById("ss360-cancel-play");
+
+  let pendingPlayButton = null;
+  let bypassNextClick = false;
+
+  function isPlayTriggerButton(btn) {
+    if (!btn || btn.closest("#ss360-play-mode-modal")) return false;
+    const txt = (btn.textContent || "").trim();
+    if (/SQUAD|UPGRADES|JETS|MAPS|SHARE|APP|BUY|SELECT|EQUIP/i.test(txt)) return false;
+    return /LAUNCH\s*LEVEL|^PLAY$|^START$/i.test(txt);
+  }
+
+  function proceedWithPlay(mode) {
+    window.SS360_GAME_MODE = mode;
+    window.SS360_SQUAD_ENABLED = mode === "multiplayer";
+    try {
+      localStorage.setItem("ss360_selected_play_mode", mode);
+    } catch (e) {}
+
+    if (modal) modal.style.display = "none";
+
+    if (pendingPlayButton) {
+      bypassNextClick = true;
+      const targetBtn = pendingPlayButton;
+      pendingPlayButton = null;
+      targetBtn.click();
+    }
+  }
+
+  document.addEventListener("click", function (e) {
+    if (bypassNextClick) {
+      bypassNextClick = false;
+      return;
+    }
+
+    const btn = e.target && e.target.closest ? e.target.closest("button, a") : null;
+    if (!btn || !isPlayTriggerButton(btn)) return;
+
+    e.preventDefault();
+    e.stopPropagation();
+    if (typeof e.stopImmediatePropagation === "function") {
+      e.stopImmediatePropagation();
+    }
+
+    pendingPlayButton = btn;
+    if (modal) modal.style.display = "flex";
+  }, true);
+
+  if (singleBtn) {
+    singleBtn.addEventListener("click", function () {
+      proceedWithPlay("singleplayer");
+    });
+  }
+
+  if (multiBtn) {
+    multiBtn.addEventListener("click", function () {
+      proceedWithPlay("multiplayer");
+    });
+  }
+
+  if (cancelBtn) {
+    cancelBtn.addEventListener("click", function () {
+      pendingPlayButton = null;
+      if (modal) modal.style.display = "none";
+    });
+  }
+})();
+</script>
+<!-- ==================== /SKY 360: SINGLE VS MULTIPLAYER ON PLAY CLICK ==================== -->
 
 </body>
 </html>
