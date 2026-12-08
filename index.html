@@ -2636,6 +2636,102 @@ window.addEventListener("DOMContentLoaded", function () {
 });
 </script>
 <!-- ==================== /SKY STRIKE 360: SHOW ACTIVE JET PACK IN GAMEPLAY ==================== -->
+<!-- ==================== SKY STRIKE 360: DISTINCT JET PACK STYLES & SHAPES ==================== -->
+<style>
+  #ss360-jet-visual-card {
+    position: fixed;
+    bottom: 14px;
+    left: 12px;
+    z-index: 99998;
+    display: none;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 11px;
+    border-radius: 12px;
+    border: 1px solid #facc15;
+    background: rgba(15, 23, 42, 0.9);
+    color: #f8fafc;
+    font-family: system-ui, sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    pointer-events: none;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+  }
+</style>
+
+<div id="ss360-jet-visual-card">
+  <span id="ss360-jet-shape-icon">🚀</span>
+  <div>
+    <div id="ss360-jet-title">Jet Pack #1</div>
+    <div id="ss360-jet-class" style="font-size:10px;opacity:0.85;">Twin Thruster</div>
+  </div>
+</div>
+
+<script>
+window.addEventListener("DOMContentLoaded", function () {
+  try {
+    const SHOP_KEY = "skystrike360_original_addon_v1";
+
+    const JET_STYLES = [
+      { name: "Twin Thruster", icon: "🚀", hue: 195, radius: "12px" },
+      { name: "Plasma Wing", icon: "⚡", hue: 275, radius: "4px" },
+      { name: "Solar Core", icon: "☀️", hue: 42, radius: "999px" },
+      { name: "Vortex Fin", icon: "🌀", hue: 155, radius: "18px 4px 18px 4px" },
+      { name: "Phantom Pod", icon: "👻", hue: 330, radius: "6px 18px 6px 18px" }
+    ];
+
+    function getJetStyleInfo(num) {
+      const n = Math.max(1, Number(num) || 1);
+      const st = JET_STYLES[(n - 1) % JET_STYLES.length];
+      const hue = (st.hue + ((n * 19) % 45)) % 360;
+      return {
+        num: n,
+        name: st.name,
+        icon: st.icon,
+        radius: st.radius,
+        color: "hsl(" + hue + ", 88%, 58%)"
+      };
+    }
+
+    function updateJetVisual() {
+      let selected = null;
+      try {
+        const raw = JSON.parse(localStorage.getItem(SHOP_KEY) || "null");
+        if (raw && raw.selectedJet) selected = Number(raw.selectedJet);
+      } catch (e) {}
+
+      const card = document.getElementById("ss360-jet-visual-card");
+      const iconEl = document.getElementById("ss360-jet-shape-icon");
+      const titleEl = document.getElementById("ss360-jet-title");
+      const classEl = document.getElementById("ss360-jet-class");
+
+      if (!selected) {
+        if (card) card.style.display = "none";
+        return;
+      }
+
+      const info = getJetStyleInfo(selected);
+      document.body.dataset.jetNumber = String(info.num);
+      document.body.dataset.jetColor = info.color;
+      document.body.dataset.jetClass = info.name;
+
+      if (card && iconEl && titleEl && classEl) {
+        card.style.display = "flex";
+        card.style.borderColor = info.color;
+        card.style.borderRadius = info.radius;
+        iconEl.textContent = info.icon;
+        titleEl.textContent = "Jet Pack #" + info.num;
+        titleEl.style.color = info.color;
+        classEl.textContent = info.name;
+      }
+    }
+
+    updateJetVisual();
+    setInterval(updateJetVisual, 700);
+  } catch (e) {}
+});
+</script>
+<!-- ==================== /SKY STRIKE 360: DISTINCT JET PACK STYLES & SHAPES ==================== -->
 
 </body>
 </html>
