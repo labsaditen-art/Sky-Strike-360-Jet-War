@@ -4228,6 +4228,124 @@ window.addEventListener("DOMContentLoaded", function () {
 })();
 </script>
 <!-- ==================== /SKY 360: RESTORE SQUAD MATCH OPTION ==================== -->
+<!-- ==================== SKY 360: FORCE VISIBLE SQUAD MATCH ==================== -->
+<style>
+  #ss360-force-squad-btn {
+    position: fixed !important;
+    top: 12px !important;
+    left: 12px !important;
+    z-index: 2147483647 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    padding: 7px 13px !important;
+    border-radius: 999px !important;
+    border: 1.5px solid #facc15 !important;
+    background: linear-gradient(135deg, #0f172a, #1e293b) !important;
+    color: #fde047 !important;
+    font-family: system-ui, -apple-system, sans-serif !important;
+    font-size: 12px !important;
+    font-weight: 800 !important;
+    cursor: pointer !important;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.7) !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    pointer-events: auto !important;
+  }
+
+  #ss360-squad-overlay {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 2147483647 !important;
+    background: rgba(2, 6, 23, 0.88) !important;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    font-family: system-ui, -apple-system, sans-serif;
+  }
+
+  #ss360-squad-card {
+    width: 100%;
+    max-width: 340px;
+    background: #0f172a;
+    border: 1px solid #38bdf8;
+    border-radius: 16px;
+    padding: 18px;
+    color: #f8fafc;
+    text-align: center;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.8);
+  }
+</style>
+
+<button id="ss360-force-squad-btn" type="button">🏆 Squad Match</button>
+
+<div id="ss360-squad-overlay">
+  <div id="ss360-squad-card">
+    <div style="font-size:18px;font-weight:800;color:#fde047;margin-bottom:6px;">🏆 SQUAD MATCH (MULTIPLAYER)</div>
+    <div id="ss360-squad-status" style="font-size:13px;color:#cbd5e1;margin-bottom:14px;">
+      ඔයාගේ Squad එක Ready! Mode එකක් තෝරන්න:
+    </div>
+    <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px;">
+      <button id="ss360-start-2v2" type="button" style="padding:10px;border-radius:10px;border:none;background:#22c55e;color:#052e16;font-weight:800;cursor:pointer;">
+        ⚔️ 2v2 Squad Battle Start
+      </button>
+      <button id="ss360-start-4p" type="button" style="padding:10px;border-radius:10px;border:none;background:#38bdf8;color:#082f49;font-weight:800;cursor:pointer;">
+        🚀 4-Player Co-op Raid
+      </button>
+    </div>
+    <button id="ss360-close-squad" type="button" style="padding:8px 16px;border-radius:8px;border:1px solid #475569;background:transparent;color:#94a3b8;font-weight:700;cursor:pointer;">
+      Close
+    </button>
+  </div>
+</div>
+
+<script>
+(function () {
+  const openBtn = document.getElementById("ss360-force-squad-btn");
+  const overlay = document.getElementById("ss360-squad-overlay");
+  const closeBtn = document.getElementById("ss360-close-squad");
+  const btn2v2 = document.getElementById("ss360-start-2v2");
+  const btn4p = document.getElementById("ss360-start-4p");
+  const statusEl = document.getElementById("ss360-squad-status");
+
+  function launchGameIfAvailable(modeName) {
+    window.SS360_SQUAD_MODE = modeName;
+    if (statusEl) statusEl.textContent = modeName + " සම්බන්ධ වෙමින් පවතී...";
+    setTimeout(function () {
+      if (overlay) overlay.style.display = "none";
+      const launchBtn = Array.from(document.querySelectorAll("button")).find(function (b) {
+        return /LAUNCH\s*LEVEL|PLAY|START/i.test((b.textContent || "").trim());
+      });
+      if (launchBtn) launchBtn.click();
+    }, 500);
+  }
+
+  if (openBtn && overlay) {
+    openBtn.addEventListener("click", function () {
+      // මුල් game එකේ hidden Squad Match button එකක් තියෙනවා නම් එයත් check කරන්න
+      const orig = Array.from(document.querySelectorAll("button, a, div")).find(function (el) {
+        return el.id !== "ss360-force-squad-btn" && /^🏆?\s*Squad\s*Match$/i.test((el.textContent || "").trim());
+      });
+      if (orig && orig.offsetParent !== null) {
+        orig.click();
+        return;
+      }
+      overlay.style.display = "flex";
+    });
+  }
+
+  if (closeBtn && overlay) {
+    closeBtn.addEventListener("click", function () {
+      overlay.style.display = "none";
+    });
+  }
+
+  if (btn2v2) btn2v2.addEventListener("click", function () { launchGameIfAvailable("2v2 Squad Battle"); });
+  if (btn4p) btn4p.addEventListener("click", function () { launchGameIfAvailable("4-Player Co-op Raid"); });
+})();
+</script>
+<!-- ==================== /SKY 360: FORCE VISIBLE SQUAD MATCH ==================== -->
 
 </body>
 </html>
