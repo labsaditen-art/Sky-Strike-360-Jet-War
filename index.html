@@ -4484,6 +4484,116 @@ window.addEventListener("DOMContentLoaded", function () {
 })();
 </script>
 <!-- ==================== /SKY 360: SINGLE VS MULTIPLAYER ON PLAY CLICK ==================== -->
+<!-- ==================== SKY 360: FIX PLAY BUTTON & SAFE MODE TOGGLE ==================== -->
+<style>
+  #ss360-play-mode-modal {
+    display: none !important;
+    pointer-events: none !important;
+  }
+
+  #ss360-safe-mode-bar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin: 8px auto;
+    padding: 6px;
+    max-width: 320px;
+    border-radius: 12px;
+    background: rgba(15, 23, 42, 0.92);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    font-family: system-ui, -apple-system, sans-serif;
+  }
+
+  .ss360-safe-pill {
+    flex: 1;
+    padding: 7px 10px;
+    border-radius: 8px;
+    border: none;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    background: transparent;
+    color: #94a3b8;
+    transition: all 0.15s ease;
+  }
+
+  .ss360-safe-pill.active-single {
+    background: #22c55e;
+    color: #052e16;
+  }
+
+  .ss360-safe-pill.active-multi {
+    background: #facc15;
+    color: #090d16;
+  }
+</style>
+
+<script>
+(function () {
+  // 1. කලින් click block කරපු listener එක මඟහැර Play බටන් එක කෙලින්ම ක්‍රියාත්මක කිරීම
+  document.addEventListener("click", function (e) {
+    const btn = e.target && e.target.closest ? e.target.closest("button, a") : null;
+    if (!btn || btn.closest("#ss360-safe-mode-bar")) return;
+    const txt = (btn.textContent || "").trim();
+    if (/LAUNCH\s*LEVEL|^PLAY$|^START$/i.test(txt)) {
+      const modal = document.getElementById("ss360-play-mode-modal");
+      if (modal) modal.style.display = "none";
+      if (typeof btn.onclick === "function") {
+        btn.onclick(e);
+      }
+    }
+  }, false);
+
+  // 2. Play බටන් එකට උඩින් Single / Multiplayer toggle bar එක තැබීම
+  let currentMode = localStorage.getItem("ss360_selected_play_mode") || "singleplayer";
+
+  function applyMode(mode) {
+    currentMode = mode;
+    window.SS360_GAME_MODE = mode;
+    window.SS360_SQUAD_ENABLED = mode === "multiplayer";
+    try { localStorage.setItem("ss360_selected_play_mode", mode); } catch (e) {}
+
+    const sBtn = document.getElementById("ss360-pill-single");
+    const mBtn = document.getElementById("ss360-pill-multi");
+    if (sBtn && mBtn) {
+      sBtn.className = "ss360-safe-pill" + (mode === "singleplayer" ? " active-single" : "");
+      mBtn.className = "ss360-safe-pill" + (mode === "multiplayer" ? " active-multi" : "");
+    }
+  }
+
+  function mountModeBar() {
+    if (document.getElementById("ss360-safe-mode-bar")) return;
+
+    const playBtn = Array.from(document.querySelectorAll("button, a")).find(function (b) {
+      return /LAUNCH\s*LEVEL|^PLAY$|^START$/i.test((b.textContent || "").trim());
+    });
+
+    if (!playBtn || !playBtn.parentElement) return;
+
+    const bar = document.createElement("div");
+    bar.id = "ss360-safe-mode-bar";
+    bar.innerHTML =
+      '<button id="ss360-pill-single" class="ss360-safe-pill" type="button">✈️ Single Player</button>' +
+      '<button id="ss360-pill-multi" class="ss360-safe-pill" type="button">🏆 Multiplayer</button>';
+
+    playBtn.parentElement.insertBefore(bar, playBtn);
+
+    document.getElementById("ss360-pill-single").addEventListener("click", function () {
+      applyMode("singleplayer");
+    });
+    document.getElementById("ss360-pill-multi").addEventListener("click", function () {
+      applyMode("multiplayer");
+    });
+
+    applyMode(currentMode);
+  }
+
+  mountModeBar();
+  setInterval(mountModeBar, 700);
+})();
+</script>
+<!-- ==================== /SKY 360: FIX PLAY BUTTON & SAFE MODE TOGGLE ==================== -->
 
 </body>
 </html>
