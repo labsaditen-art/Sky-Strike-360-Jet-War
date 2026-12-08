@@ -3873,6 +3873,279 @@ window.addEventListener("DOMContentLoaded", function () {
 })();
 </script>
 <!-- ==================== /SKY STRIKE 360: CLEAN FITTED JETS & MAPS + KEEP SQUAD MATCH ==================== -->
+<!-- ==================== SKY 360 FRESH GARAGE (V2) ==================== -->
+<style>
+  #sky360-v2-panel {
+    margin-top: 12px;
+    padding: 10px;
+    border-radius: 14px;
+    background: rgba(15, 23, 42, 0.92);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    font-family: system-ui, -apple-system, sans-serif;
+  }
+
+  #sky360-v2-search {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 8px 10px;
+    margin-bottom: 8px;
+    border-radius: 10px;
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    background: #090f1c;
+    color: #f8fafc;
+    font-size: 12px;
+    outline: none;
+  }
+
+  #sky360-v2-items {
+    max-height: 220px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .sky360-v2-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: #111b2e;
+    border-left: 3px solid #38bdf8;
+  }
+
+  .sky360-v2-info {
+    text-align: left;
+  }
+
+  .sky360-v2-title {
+    color: #f8fafc;
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  .sky360-v2-sub {
+    color: #4ade80;
+    font-size: 11px;
+    margin-top: 2px;
+  }
+
+  .sky360-v2-btn {
+    padding: 7px 13px;
+    border-radius: 8px;
+    border: none;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+</style>
+
+<script>
+(function () {
+  const SAVE_KEY = "sky360_garage_v2";
+  let currentTab = "jets"; // "jets" | "maps"
+  let searchQuery = "";
+
+  const JET_NAMES = [
+    "Sky Falcon", "Solar Flare", "Shadow Phantom", "Thunder Striker",
+    "Frost Viper", "Crimson Dragon", "Emerald Vortex", "Cosmic Nova"
+  ];
+  const MAP_NAMES = [
+    "Neon Skyline", "Volcano Ridge", "Arctic Storm", "Cyber Canyon",
+    "Deep Nebula", "Golden Desert", "Oceanic Base", "Orbital Ring"
+  ];
+
+  function loadGarage() {
+    let data = {
+      coins: 0,
+      jetsUnlocked: [1],
+      activeJet: 1,
+      mapsUnlocked: [1],
+      activeMap: 1
+    };
+    try {
+      const saved = JSON.parse(localStorage.getItem(SAVE_KEY) || "null");
+      if (saved && typeof saved === "object") data = Object.assign(data, saved);
+    } catch (e) {}
+    return data;
+  }
+
+  function saveGarage(data) {
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+    } catch (e) {}
+  }
+
+  function readHudCoins() {
+    let best = 0;
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    let node;
+    while ((node = walker.nextNode())) {
+      const match = (node.nodeValue || "").trim().match(/^Coins?\s*:\s*([0-9,]+)/i);
+      if (match && match[1]) {
+        const num = Number(match[1].replace(/,/g, ""));
+        if (!Number.isNaN(num) && num > best) best = num;
+      }
+    }
+    return best;
+  }
+
+  function findHangarContainer() {
+    const all = document.querySelectorAll("div, section");
+    for (let i = 0; i < all.length; i++) {
+      const text = all[i].textContent || "";
+      if (
+        text.includes("FIGHTER AIRCRAFT HANGAR") &&
+        !text.includes("WEAPON & ENGINE UPGRADES") &&
+        all[i].querySelectorAll("button").length >= 2
+      ) {
+        return all[i];
+      }
+    }
+    return null;
+  }
+
+  function drawItems() {
+    const listBox = document.getElementById("sky360-v2-items");
+    if (!listBox) return;
+
+    const state = loadGarage();
+    const hudCoins = readHudCoins();
+    if (hudCoins > (Number(state.coins) || 0)) {
+      state.coins = hudCoins;
+      saveGarage(state);
+    }
+
+    const isJet = currentTab === "jets";
+    const total = isJet ? 500 : 1000;
+    const basePrice = isJet ? 500 : 1000;
+    const stepPrice = isJet ? 25 : 50;
+    const unlockedArr = isJet ? state.jetsUnlocked : state.mapsUnlocked;
+    const activeId = isJet ? Number(state.activeJet) : Number(state.activeMap);
+    const q = searchQuery.trim();
+
+    const ids = [];
+    for (let i = 1; i <= total; i++) {
+      if (!q || String(i).includes(q)) {
+        ids.push(i);
+        if (ids.length >= 60) break;
+      }
+    }
+
+    listBox.innerHTML = "";
+    ids.forEach(function (id) {
+      const price = basePrice + (id - 1) * stepPrice;
+      const isUnlocked = unlockedArr.includes(id);
+      const isEquipped = activeId === id;
+      const labelName = (isJet ? JET_NAMES[(id - 1) % JET_NAMES.length] : MAP_NAMES[(id - 1) % MAP_NAMES.length]) + " #" + id;
+      const powerBoost = 10 + (id % 50);
+
+      const row = document.createElement("div");
+      row.className = "sky360-v2-row";
+      row.style.borderLeftColor = isJet ? "#38bdf8" : "#c084fc";
+
+      const info = document.createElement("div");
+      info.className = "sky360-v2-info";
+      info.innerHTML =
+        '<div class="sky360-v2-title">' + (isJet ? "✈️ " : "🗺️ ") + labelName + "</div>" +
+        '<div class="sky360-v2-sub">+' + powerBoost + "% Power & Speed · " + (isUnlocked ? "Unlocked" : price + " Coins") + "</div>";
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "sky360-v2-btn";
+
+      if (isEquipped) {
+        btn.textContent = "EQUIPPED";
+        btn.style.background = "#22c55e";
+        btn.style.color = "#052e16";
+      } else if (isUnlocked) {
+        btn.textContent = "SELECT";
+        btn.style.background = "#f97316";
+        btn.style.color = "#ffffff";
+      } else {
+        btn.textContent = "BUY (" + price + ")";
+        btn.style.background = "#ea580c";
+        btn.style.color = "#ffffff";
+      }
+
+      btn.addEventListener("click", function () {
+        const fresh = loadGarage();
+        const availableCoins = Math.max(Number(fresh.coins) || 0, readHudCoins());
+        fresh.coins = availableCoins;
+        const pool = isJet ? fresh.jetsUnlocked : fresh.mapsUnlocked;
+
+        if (!pool.includes(id)) {
+          if (availableCoins < price) {
+            alert("Coins මදි මචං! " + price + " Coins අවශ්‍යයි.");
+            return;
+          }
+          fresh.coins = availableCoins - price;
+          pool.push(id);
+        }
+
+        if (isJet) {
+          fresh.activeJet = id;
+          window.SKY360_CURRENT_JET = id;
+        } else {
+          fresh.activeMap = id;
+          window.SKY360_CURRENT_MAP = id;
+        }
+
+        saveGarage(fresh);
+        drawItems();
+      });
+
+      row.appendChild(info);
+      row.appendChild(btn);
+      listBox.appendChild(row);
+    });
+  }
+
+  function buildPanel() {
+    const hangar = findHangarContainer();
+    if (!hangar) return;
+
+    let panel = document.getElementById("sky360-v2-panel");
+    if (!panel) {
+      panel = document.createElement("div");
+      panel.id = "sky360-v2-panel";
+      panel.innerHTML =
+        '<input id="sky360-v2-search" type="text" placeholder="Search number (e.g. 1, 8, 50)..." />' +
+        '<div id="sky360-v2-items"></div>';
+      hangar.appendChild(panel);
+
+      const searchEl = document.getElementById("sky360-v2-search");
+      if (searchEl) {
+        searchEl.addEventListener("input", function () {
+          searchQuery = searchEl.value || "";
+          drawItems();
+        });
+      }
+      drawItems();
+    }
+  }
+
+  document.addEventListener("click", function (e) {
+    const clickedBtn = e.target && e.target.closest ? e.target.closest("button") : null;
+    if (!clickedBtn) return;
+    const t = (clickedBtn.textContent || "").trim();
+    if (/^JETS\s*\(500\)/i.test(t)) {
+      currentTab = "jets";
+      setTimeout(function () { buildPanel(); drawItems(); }, 60);
+    } else if (/^MAPS\s*\(1000\)/i.test(t)) {
+      currentTab = "maps";
+      setTimeout(function () { buildPanel(); drawItems(); }, 60);
+    }
+  }, true);
+
+  buildPanel();
+  setInterval(buildPanel, 700);
+})();
+</script>
+<!-- ==================== /SKY 360 FRESH GARAGE (V2) ==================== -->
 
 </body>
 </html>
