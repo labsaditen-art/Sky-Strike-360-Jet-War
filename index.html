@@ -2570,6 +2570,72 @@ window.addEventListener("DOMContentLoaded", function () {
 });
 </script>
 <!-- ==================== /SKY STRIKE 360: SYNC GAME COINS TO JETS/MAPS SHOP ==================== -->
+<!-- ==================== SKY STRIKE 360: SHOW ACTIVE JET PACK IN GAMEPLAY ==================== -->
+<style>
+  #ss360-active-jet-badge {
+    position: fixed;
+    bottom: 14px;
+    left: 12px;
+    z-index: 99998;
+    padding: 6px 11px;
+    border-radius: 999px;
+    border: 1px solid #facc15;
+    background: rgba(15, 23, 42, 0.88);
+    color: #fef08a;
+    font-family: system-ui, sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    pointer-events: none;
+    display: none;
+  }
+</style>
+
+<div id="ss360-active-jet-badge">🚀 Active: <span id="ss360-active-jet-name">-</span></div>
+
+<script>
+window.addEventListener("DOMContentLoaded", function () {
+  try {
+    const SHOP_KEY = "skystrike360_original_addon_v1";
+
+    function getSelectedJet() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(SHOP_KEY) || "null");
+        if (raw && raw.selectedJet) {
+          return {
+            num: Number(raw.selectedJet),
+            color: "hsl(" + ((Number(raw.selectedJet) * 37) % 360) + ", 85%, 58%)"
+          };
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    function refreshActiveJetOverlay() {
+      const jet = getSelectedJet();
+      const badge = document.getElementById("ss360-active-jet-badge");
+      const nameEl = document.getElementById("ss360-active-jet-name");
+
+      if (!jet || !jet.num) {
+        if (badge) badge.style.display = "none";
+        return;
+      }
+
+      document.body.dataset.jetNumber = String(jet.num);
+      document.body.dataset.jetColor = jet.color;
+
+      if (badge && nameEl) {
+        badge.style.display = "block";
+        badge.style.borderColor = jet.color;
+        nameEl.textContent = "Jet Pack #" + jet.num;
+      }
+    }
+
+    refreshActiveJetOverlay();
+    setInterval(refreshActiveJetOverlay, 800);
+  } catch (e) {}
+});
+</script>
+<!-- ==================== /SKY STRIKE 360: SHOW ACTIVE JET PACK IN GAMEPLAY ==================== -->
 
 </body>
 </html>
