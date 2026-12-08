@@ -2875,6 +2875,123 @@ window.addEventListener("DOMContentLoaded", function () {
 });
 </script>
 <!-- ==================== /SKY STRIKE 360: FORCE ACTIVE JET PACK & BILINGUAL CARD ==================== -->
+<!-- ==================== SKY STRIKE 360: IN-PLACE JET CARD TRANSFORMER (NO DELETE) ==================== -->
+<style id="ss360-card-transformer-style">
+  #ss360-jet-visual-card {
+    position: fixed !important;
+    bottom: 14px !important;
+    left: 12px !important;
+    z-index: 99999 !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    padding: 7px 12px !important;
+    background: rgba(15, 23, 42, 0.94) !important;
+    color: #f8fafc !important;
+    font-family: system-ui, sans-serif !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    pointer-events: none !important;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.65) !important;
+  }
+</style>
+
+<script>
+window.addEventListener("DOMContentLoaded", function () {
+  try {
+    const SHOP_KEY = "skystrike360_original_addon_v1";
+
+    const PREFIXES = [
+      { en: "Sky Falcon", si: "අහස් උකුස්සා", icon: "🦅", hue: 200 },
+      { en: "Solar Flare", si: "සූර්ය ගිනිදැල්", icon: "☀️", hue: 40 },
+      { en: "Shadow Phantom", si: "සෙවනැලි හොල්මන", icon: "👻", hue: 280 },
+      { en: "Thunder Striker", si: "අකුණු ප්‍රහාරකයා", icon: "⚡", hue: 52 },
+      { en: "Frost Viper", si: "හිම නයා", icon: "❄️", hue: 185 },
+      { en: "Crimson Dragon", si: "රතු මකරා", icon: "🐉", hue: 355 },
+      { en: "Emerald Vortex", si: "මරකත සුළිසුළඟ", icon: "🌪️", hue: 145 },
+      { en: "Cosmic Nova", si: "තාරකා පිපිරුම", icon: "🌌", hue: 255 }
+    ];
+
+    const SUFFIXES = [
+      { en: "MK-I", si: "පළමු පෙළ", radius: "10px" },
+      { en: "Turbo", si: "ටර්බෝ වේගය", radius: "16px 4px 16px 4px" },
+      { en: "Prime", si: "සුපිරි මට්ටම", radius: "999px" },
+      { en: "Omega", si: "අවසන් බලය", radius: "6px 18px 6px 18px" }
+    ];
+
+    function getJetIdentity(num) {
+      const n = Math.max(1, Number(num) || 1);
+      const p = PREFIXES[(n - 1) % PREFIXES.length];
+      const s = SUFFIXES[Math.floor((n - 1) / PREFIXES.length) % SUFFIXES.length];
+      const hue = (p.hue + ((n * 17) % 30)) % 360;
+      return {
+        num: n,
+        enName: p.en + " " + s.en,
+        siName: p.si + " · " + s.si,
+        icon: p.icon,
+        radius: s.radius,
+        color: "hsl(" + hue + ", 88%, 58%)"
+      };
+    }
+
+    function readSelectedJet() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(SHOP_KEY) || "null");
+        if (raw && raw.selectedJet) return Number(raw.selectedJet);
+      } catch (e) {}
+      return null;
+    }
+
+    function transformExistingCards() {
+      const selected = readSelectedJet();
+      if (!selected) return;
+      const info = getJetIdentity(selected);
+
+      // තියෙන jet badge/card elements මකන්නේ නැතුව එතැනම අලුත් style + bilingual text එකට වෙනස් කරනවා
+      const candidates = Array.from(document.querySelectorAll("div, span")).filter(function (el) {
+        if (!el || el === document.body || el === document.documentElement) return false;
+        const txt = (el.textContent || "").trim();
+        const isJetBadge =
+          el.id === "ss360-jet-visual-card" ||
+          el.id === "ss360-active-jet-badge" ||
+          (txt.includes("Jet Pack #") && el.children.length <= 3 && txt.length < 90) ||
+          (txt.includes("Vortex Fin") && el.children.length <= 3 && txt.length < 90);
+        if (!isJetBadge) return false;
+        const rect = el.getBoundingClientRect();
+        return rect.bottom > window.innerHeight * 0.6 && rect.left < window.innerWidth * 0.6;
+      });
+
+      candidates.forEach(function (el, idx) {
+        if (idx > 0) {
+          // දෙවෙනි එකත් වෙනම මකන්නේ නැතුව පළවෙනි එකටම merge/hide කරනවා
+          el.style.opacity = "0";
+          el.style.pointerEvents = "none";
+          return;
+        }
+        el.style.opacity = "1";
+        el.style.display = "flex";
+        el.style.alignItems = "center";
+        el.style.gap = "8px";
+        el.style.padding = "7px 12px";
+        el.style.border = "2px solid " + info.color;
+        el.style.borderRadius = info.radius;
+        el.style.background = "rgba(15, 23, 42, 0.94)";
+        el.style.color = "#f8fafc";
+        el.innerHTML =
+          "<span style='font-size:18px;'>" + info.icon + "</span>" +
+          "<div>" +
+            "<div style='color:" + info.color + ";font-weight:700;'>#" + info.num + " · " + info.enName + "</div>" +
+            "<div style='font-size:11px;color:#fde047;'>" + info.siName + "</div>" +
+          "</div>";
+      });
+    }
+
+    transformExistingCards();
+    setInterval(transformExistingCards, 500);
+  } catch (e) {}
+});
+</script>
+<!-- ==================== /SKY STRIKE 360: IN-PLACE JET CARD TRANSFORMER (NO DELETE) ==================== -->
 
 </body>
 </html>
