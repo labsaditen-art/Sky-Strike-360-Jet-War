@@ -4859,6 +4859,94 @@ window.addEventListener("DOMContentLoaded", function () {
 })();
 </script>
 <!-- ==================== /SKY 360: NEW START & MODE BAR (PHONE SAFE) ==================== -->
+<!-- ==================== SKY 360: PERSISTENT DOCK + MENU HIDE ON PLAY ==================== -->
+<script>
+(function () {
+  function keepDockAlive() {
+    let dock = document.getElementById("ss360-phone-start-dock");
+    if (!dock) {
+      dock = document.createElement("div");
+      dock.id = "ss360-phone-start-dock";
+      dock.style.cssText =
+        "position:fixed!important;left:10px!important;right:10px!important;bottom:10px!important;" +
+        "z-index:2147483647!important;display:flex!important;align-items:center!important;" +
+        "justify-content:space-between!important;gap:8px!important;padding:8px 10px!important;" +
+        "border-radius:14px!important;background:rgba(15,23,42,0.96)!important;" +
+        "border:1px solid rgba(56,189,248,0.5)!important;font-family:system-ui,sans-serif!important;";
+
+      dock.innerHTML =
+        '<div style="display:flex;gap:6px;">' +
+          '<button id="ss360-fix-1p" type="button" style="padding:7px 10px;border-radius:9px;border:none;font-size:11px;font-weight:800;cursor:pointer;">1P</button>' +
+          '<button id="ss360-fix-mp" type="button" style="padding:7px 10px;border-radius:9px;border:none;font-size:11px;font-weight:800;cursor:pointer;">SQUAD</button>' +
+        '</div>' +
+        '<button id="ss360-fix-go" type="button" style="padding:8px 14px;border-radius:10px;border:none;background:#0ea5e9;color:#fff;font-size:12px;font-weight:900;cursor:pointer;">▶ PLAY NOW</button>';
+
+      document.body.appendChild(dock);
+    }
+
+    const mode = localStorage.getItem("ss360_dock_mode") || "1p";
+    const b1 = document.getElementById("ss360-fix-1p") || document.getElementById("ss360-dock-1p");
+    const bm = document.getElementById("ss360-fix-mp") || document.getElementById("ss360-dock-mp");
+    const go = document.getElementById("ss360-fix-go") || document.getElementById("ss360-dock-go-btn");
+
+    if (b1 && bm) {
+      b1.style.background = mode === "1p" ? "#22c55e" : "#0b1220";
+      b1.style.color = mode === "1p" ? "#052e16" : "#cbd5e1";
+      bm.style.background = mode === "mp" ? "#facc15" : "#0b1220";
+      bm.style.color = mode === "mp" ? "#090d16" : "#cbd5e1";
+
+      b1.onclick = function () {
+        localStorage.setItem("ss360_dock_mode", "1p");
+        window.SS360_GAME_MODE = "singleplayer";
+        window.SS360_SQUAD_ENABLED = false;
+        keepDockAlive();
+      };
+      bm.onclick = function () {
+        localStorage.setItem("ss360_dock_mode", "mp");
+        window.SS360_GAME_MODE = "multiplayer";
+        window.SS360_SQUAD_ENABLED = true;
+        keepDockAlive();
+      };
+    }
+
+    if (go) {
+      go.onclick = function () {
+        // 1. Old blocking modal hide කරන්න
+        const oldModal = document.getElementById("ss360-play-mode-modal");
+        if (oldModal) oldModal.style.setProperty("display", "none", "important");
+
+        // 2. Menu / Hangar wrapper එක hide කරන්න (canvas නැති div එක)
+        document.querySelectorAll("body > div").forEach(function (div) {
+          if (div.id === "ss360-phone-start-dock") return;
+          if (!div.querySelector("canvas") && (div.textContent || "").includes("SKY STRIKE")) {
+            div.style.setProperty("display", "none", "important");
+          }
+        });
+
+        // 3. Canvas එක උඩට ගන්න
+        const canvas = document.querySelector("canvas");
+        if (canvas) {
+          canvas.style.setProperty("display", "block", "important");
+          canvas.style.setProperty("visibility", "visible", "important");
+          canvas.style.setProperty("opacity", "1", "important");
+          canvas.style.setProperty("z-index", "999", "important");
+        }
+
+        // 4. Game start functions තිබේ නම් call කරන්න
+        ["startGame", "launchLevel", "startLevel", "initGame", "beginGame", "resetGame"].forEach(function (fn) {
+          if (typeof window[fn] === "function") {
+            try { window[fn](); } catch (e) {}
+          }
+        });
+      };
+    }
+  }
+
+  keepDockAlive();
+  setInterval(keepDockAlive, 500);
+})();
+</script>
+<!-- ==================== /SKY 360: PERSISTENT DOCK + MENU HIDE ON PLAY ==================== -->
 
 </body>
 </html>
