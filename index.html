@@ -3575,6 +3575,304 @@ window.addEventListener("DOMContentLoaded", function () {
 })();
 </script>
 <!-- ==================== /SKY STRIKE 360: HIDE NEW SHOP VIA SCRIPT ==================== -->
+<!-- ==================== SKY STRIKE 360: CLEAN FITTED JETS & MAPS + KEEP SQUAD MATCH ==================== -->
+<style>
+  /* Popup modal / floating extra cards සඟවන්න (Squad Match සඟවන්නේ නැහැ) */
+  #ss360-open-shop-btn,
+  #ss360-shop-modal,
+  #ss360-clean-selected-jet,
+  #ss360-jet-visual-card,
+  [id*="ss360-shop-open"],
+  [id*="ss360-modal"] {
+    display: none !important;
+  }
+
+  #ss360-fitted-box {
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(56, 189, 248, 0.25);
+    display: block !important;
+    visibility: visible !important;
+    font-family: system-ui, -apple-system, sans-serif;
+  }
+
+  #ss360-fitted-search {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 8px 10px;
+    margin-bottom: 8px;
+    border-radius: 10px;
+    border: 1px solid #334155;
+    background: #0b1220;
+    color: #f8fafc;
+    font-size: 12px;
+    outline: none;
+  }
+
+  #ss360-fitted-list {
+    max-height: 220px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-right: 2px;
+  }
+
+  .ss360-fitted-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: #111927;
+    border: 1px solid rgba(56, 189, 248, 0.22);
+    border-left: 3px solid #38bdf8;
+  }
+
+  .ss360-fitted-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-align: left;
+  }
+
+  .ss360-fitted-name {
+    font-size: 13px;
+    font-weight: 700;
+    color: #f8fafc;
+  }
+
+  .ss360-fitted-meta {
+    font-size: 11px;
+    color: #4ade80;
+    margin-top: 2px;
+  }
+
+  .ss360-fitted-action {
+    padding: 7px 14px;
+    border-radius: 8px;
+    border: none;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+    text-transform: uppercase;
+  }
+
+  .ss360-act-buy {
+    background: #f97316;
+    color: #ffffff;
+  }
+
+  .ss360-act-select {
+    background: #ea580c;
+    color: #ffffff;
+  }
+
+  .ss360-act-equipped {
+    background: #22c55e;
+    color: #052e16;
+  }
+</style>
+
+<script>
+(function () {
+  const STORAGE_KEY = "skystrike360_original_addon_v1";
+  let activeMode = "jets"; // "jets" or "maps"
+  let filterText = "";
+
+  const JET_TITLES = [
+    "Sky Falcon", "Solar Flare", "Shadow Phantom", "Thunder Striker",
+    "Frost Viper", "Crimson Dragon", "Emerald Vortex", "Cosmic Nova"
+  ];
+  const MAP_TITLES = [
+    "Neon Skyline", "Volcano Ridge", "Arctic Storm", "Cyber Canyon",
+    "Deep Nebula", "Golden Desert", "Oceanic Base", "Orbital Ring"
+  ];
+
+  function readState() {
+    let data = { coins: 0, unlockedJets: [], selectedJet: null, unlockedMaps: [], selectedMap: null };
+    try {
+      const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+      if (parsed && typeof parsed === "object") data = Object.assign(data, parsed);
+    } catch (e) {}
+    if (!Array.isArray(data.unlockedJets)) data.unlockedJets = [];
+    if (!Array.isArray(data.unlockedMaps)) data.unlockedMaps = [];
+    return data;
+  }
+
+  function writeState(data) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (e) {}
+  }
+
+  function readScreenCoins() {
+    let highest = 0;
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    let n;
+    while ((n = walker.nextNode())) {
+      const m = (n.nodeValue || "").trim().match(/^Coins?\s*:\s*([0-9,]+)/i);
+      if (m && m[1]) {
+        const val = Number(m[1].replace(/,/g, ""));
+        if (!Number.isNaN(val) && val > highest) highest = val;
+      }
+    }
+    return highest;
+  }
+
+  function ensureSquadMatchVisible() {
+    document.querySelectorAll("button, div, span, a").forEach(function (el) {
+      if (el.children.length <= 2 && /Squad\s*Match/i.test((el.textContent || "").trim())) {
+        el.style.removeProperty("display");
+        el.style.removeProperty("visibility");
+        el.style.removeProperty("opacity");
+      }
+    });
+  }
+
+  function findTargetContainer() {
+    const blocks = document.querySelectorAll("div, section");
+    for (let i = 0; i < blocks.length; i++) {
+      const txt = blocks[i].textContent || "";
+      if (
+        (txt.includes("FIGHTER AIRCRAFT HANGAR") || txt.includes("EQUIPPED") || txt.includes("SELECT")) &&
+        !txt.includes("WEAPON & ENGINE UPGRADES") &&
+        blocks[i].querySelectorAll("button").length >= 2
+      ) {
+        return blocks[i];
+      }
+    }
+    return null;
+  }
+
+  function renderFittedItems() {
+    const listEl = document.getElementById("ss360-fitted-list");
+    if (!listEl) return;
+
+    const state = readState();
+    const liveCoins = Math.max(Number(state.coins) || 0, readScreenCoins());
+    if (liveCoins > (Number(state.coins) || 0)) {
+      state.coins = liveCoins;
+      writeState(state);
+    }
+
+    const isJets = activeMode === "jets";
+    const maxCount = isJets ? 500 : 1000;
+    const baseCost = isJets ? 500 : 1000;
+    const stepCost = isJets ? 25 : 50;
+    const unlockedList = isJets ? state.unlockedJets : state.unlockedMaps;
+    const selectedId = isJets ? Number(state.selectedJet) : Number(state.selectedMap);
+    const query = filterText.trim();
+
+    const rows = [];
+    for (let num = 1; num <= maxCount; num++) {
+      if (!query || String(num).includes(query)) {
+        rows.push(num);
+        if (rows.length >= 60) break;
+      }
+    }
+
+    listEl.innerHTML = "";
+    rows.forEach(function (num) {
+      const cost = baseCost + (num - 1) * stepCost;
+      const unlocked = unlockedList.includes(num);
+      const equipped = selectedId === num;
+      const titleBase = isJets ? JET_TITLES[(num - 1) % JET_TITLES.length] : MAP_TITLES[(num - 1) % MAP_TITLES.length];
+      const title = titleBase + " #" + num;
+      const bonus = 10 + (num % 45);
+
+      const row = document.createElement("div");
+      row.className = "ss360-fitted-item";
+      row.style.borderLeftColor = isJets ? "#38bdf8" : "#a855f7";
+
+      const left = document.createElement("div");
+      left.className = "ss360-fitted-left";
+      left.innerHTML =
+        '<span style="font-size:18px;">' + (isJets ? "✈️" : "🗺️") + "</span>" +
+        '<div>' +
+          '<div class="ss360-fitted-name">' + title + "</div>" +
+          '<div class="ss360-fitted-meta">+' + bonus + "% Power & Speed · " + (unlocked ? "Unlocked" : cost + " Coins") + "</div>" +
+        "</div>";
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "ss360-fitted-action " + (equipped ? "ss360-act-equipped" : unlocked ? "ss360-act-select" : "ss360-act-buy");
+      btn.textContent = equipped ? "EQUIPPED" : unlocked ? "SELECT" : "BUY (" + cost + ")";
+
+      btn.addEventListener("click", function () {
+        const fresh = readState();
+        const curCoins = Math.max(Number(fresh.coins) || 0, readScreenCoins());
+        fresh.coins = curCoins;
+        const pool = isJets ? fresh.unlockedJets : fresh.unlockedMaps;
+
+        if (!pool.includes(num)) {
+          if (curCoins < cost) {
+            alert("Coins මදි මචං! (" + cost + " Coins ඕනේ)");
+            return;
+          }
+          fresh.coins = curCoins - cost;
+          pool.push(num);
+        }
+
+        if (isJets) {
+          fresh.selectedJet = num;
+          window.SS360_ACTIVE_JET = num;
+        } else {
+          fresh.selectedMap = num;
+          window.SS360_ACTIVE_MAP = num;
+        }
+
+        writeState(fresh);
+        renderFittedItems();
+      });
+
+      row.appendChild(left);
+      row.appendChild(btn);
+      listEl.appendChild(row);
+    });
+  }
+
+  function mountFittedShop() {
+    ensureSquadMatchVisible();
+    const target = findTargetContainer();
+    if (!target) return;
+
+    let box = document.getElementById("ss360-fitted-box");
+    if (!box) {
+      box = document.createElement("div");
+      box.id = "ss360-fitted-box";
+      box.innerHTML =
+        '<input id="ss360-fitted-search" type="text" placeholder="Search number (e.g. 1, 8, 50)..." />' +
+        '<div id="ss360-fitted-list"></div>';
+      target.appendChild(box);
+
+      const input = document.getElementById("ss360-fitted-search");
+      if (input) {
+        input.addEventListener("input", function () {
+          filterText = input.value || "";
+          renderFittedItems();
+        });
+      }
+      renderFittedItems();
+    }
+  }
+
+  document.addEventListener("click", function (e) {
+    const btn = e.target && e.target.closest ? e.target.closest("button") : null;
+    if (!btn) return;
+    const label = (btn.textContent || "").trim();
+    if (/^JETS\s*\(500\)/i.test(label)) {
+      activeMode = "jets";
+      setTimeout(function () { mountFittedShop(); renderFittedItems(); }, 60);
+    } else if (/^MAPS\s*\(1000\)/i.test(label)) {
+      activeMode = "maps";
+      setTimeout(function () { mountFittedShop(); renderFittedItems(); }, 60);
+    }
+  }, true);
+
+  mountFittedShop();
+  setInterval(mountFittedShop, 600);
+})();
+</script>
+<!-- ==================== /SKY STRIKE 360: CLEAN FITTED JETS & MAPS + KEEP SQUAD MATCH ==================== -->
 
 </body>
 </html>
