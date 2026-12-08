@@ -3162,6 +3162,99 @@ window.addEventListener("DOMContentLoaded", function () {
 });
 </script>
 <!-- ==================== /SKY STRIKE 360: NATIVE HANGAR & MAPS INTEGRATION ==================== -->
+<!-- ==================== SKY STRIKE 360: FIX DOUBLE TEXT & SHOW SELECTED JET ==================== -->
+<style>
+  #ss360-clean-selected-jet {
+    position: fixed;
+    bottom: 14px;
+    left: 12px;
+    z-index: 99999;
+    display: none;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    border-radius: 12px;
+    border: 2px solid #38bdf8;
+    background: rgba(15, 23, 42, 0.95);
+    color: #f8fafc;
+    font-family: system-ui, sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    pointer-events: none;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.65);
+    max-width: 240px;
+  }
+
+  #ss360-clean-selected-jet-title {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: #fde047;
+  }
+</style>
+
+<div id="ss360-clean-selected-jet">
+  <span id="ss360-clean-selected-jet-icon" style="font-size:18px;">✈️</span>
+  <div id="ss360-clean-selected-jet-title">Jet Pack #1</div>
+</div>
+
+<script>
+(function () {
+  const SHOP_KEY = "skystrike360_original_addon_v1";
+
+  function readSelectedJet() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(SHOP_KEY) || "null");
+      if (raw && raw.selectedJet) return Number(raw.selectedJet);
+    } catch (e) {}
+    return null;
+  }
+
+  function cleanDuplicateText() {
+    // පහළ card එකේ තියෙන duplicate text elements සඟවන්න
+    const card = document.getElementById("ss360-jet-visual-card");
+    if (card) {
+      const allDivs = card.querySelectorAll("div");
+      allDivs.forEach(function (el, idx) {
+        if (idx > 0) {
+          el.style.display = "none";
+        }
+      });
+    }
+  }
+
+  function syncSelectedJet() {
+    cleanDuplicateText();
+
+    const box = document.getElementById("ss360-clean-selected-jet");
+    const titleEl = document.getElementById("ss360-clean-selected-jet-title");
+    if (!box || !titleEl) return;
+
+    const jetNum = readSelectedJet();
+    if (!jetNum || Number.isNaN(jetNum)) {
+      box.style.display = "none";
+      return;
+    }
+
+    box.style.display = "flex";
+    titleEl.textContent = "Jet Pack #" + jetNum;
+  }
+
+  // Jet / Select බටන් click කරනකොටත් වහාම update කරන්න
+  document.addEventListener("click", function (e) {
+    const btn = e.target && e.target.closest ? e.target.closest("button") : null;
+    if (!btn) return;
+    const txt = (btn.textContent || "").trim();
+    if (/select|equip|buy/i.test(txt)) {
+      setTimeout(syncSelectedJet, 80);
+    }
+  }, true);
+
+  syncSelectedJet();
+  setInterval(syncSelectedJet, 500);
+})();
+</script>
+<!-- ==================== /SKY STRIKE 360: FIX DOUBLE TEXT & SHOW SELECTED JET ==================== -->
 
 </body>
 </html>
