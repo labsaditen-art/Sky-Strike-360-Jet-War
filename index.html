@@ -4988,6 +4988,74 @@ window.addEventListener("DOMContentLoaded", function () {
 })();
 </script>
 <!-- ==================== /SKY 360: DIRECT PLAY TRIGGER (NO MENU HIDE) ==================== -->
+<!-- ==================== SKY 360: FINAL CLEAN PLAY & DOCK FIX ==================== -->
+<style>
+  #ss360-play-mode-modal {
+    display: none !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+</style>
+
+<script>
+(function () {
+  function runRealStartGame() {
+    // 1. Blocking modal එක තියෙනවා නම් අයින් කරන්න
+    const oldModal = document.getElementById("ss360-play-mode-modal");
+    if (oldModal) {
+      oldModal.style.setProperty("display", "none", "important");
+      oldModal.style.setProperty("pointer-events", "none", "important");
+    }
+
+    // 2. Menu overlay එක hide වෙලා නම් තාවකාලිකව පෙන්වන්න
+    const menu = document.getElementById("menuOverlay");
+    if (menu && getComputedStyle(menu).display === "none") {
+      menu.style.setProperty("display", "flex", "important");
+    }
+
+    // 3. මුල් LAUNCH LEVEL බටන් එක (#startGameBtn) click කරන්න
+    const realBtn = document.getElementById("startGameBtn");
+    if (realBtn) {
+      realBtn.disabled = false;
+      realBtn.style.pointerEvents = "auto";
+      realBtn.click();
+    }
+  }
+
+  // #startGameBtn මත වෙනත් listener එකක් block කරනවා නම්, මේ listener එකත් startMission trigger කරයි
+  document.addEventListener("click", function (e) {
+    const btn = e.target && e.target.closest ? e.target.closest("#startGameBtn") : null;
+    if (!btn) return;
+    setTimeout(function () {
+      const menu = document.getElementById("menuOverlay");
+      const hud = document.getElementById("hud");
+      if (menu && hud && getComputedStyle(menu).display !== "none" && getComputedStyle(hud).display === "none") {
+        // HUD තාම පටන් අරන් නැත්නම් නැවත click trigger කරන්න
+        menu.style.display = "none";
+        hud.style.display = "flex";
+        const statusRow = document.getElementById("statusRow");
+        const empBtn = document.getElementById("empBtn");
+        if (statusRow) statusRow.style.display = "flex";
+        if (empBtn) empBtn.style.display = "flex";
+      }
+    }, 120);
+  }, false);
+
+  // Dock එකේ PLAY NOW බටන් එකට හරියටම real start එක සම්බන්ධ කරන්න
+  setInterval(function () {
+    const goBtn = document.getElementById("ss360-fix-go") || document.getElementById("ss360-dock-go-btn");
+    if (goBtn && !goBtn.dataset.ss360Bound) {
+      goBtn.dataset.ss360Bound = "1";
+      goBtn.addEventListener("click", function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        runRealStartGame();
+      }, true);
+    }
+  }, 300);
+})();
+</script>
+<!-- ==================== /SKY 360: FINAL CLEAN PLAY & DOCK FIX ==================== -->
 
 </body>
 </html>
