@@ -1858,6 +1858,35 @@ window.addEventListener("DOMContentLoaded", function () {
 });
 </script>
 <!-- ==================== /SKY STRIKE 360: 500 JETS & 1000 MAPS ADDON ==================== -->
-  
+  <!-- ==================== SMOOTH TOUCH & MOVEMENT FIX ==================== -->
+<style>
+  html, body, canvas {
+    touch-action: none !important;
+    -webkit-user-select: none !important;
+    user-select: none !important;
+  }
+</style>
+
+<script>
+window.addEventListener("DOMContentLoaded", function () {
+  try {
+    const cv = document.querySelector("canvas");
+    if (!cv) return;
+
+    function lockCanvasTouch(e) {
+      if (e.cancelable) {
+        e.preventDefault();
+      }
+    }
+
+    cv.addEventListener("touchstart", lockCanvasTouch, { passive: false });
+    cv.addEventListener("touchmove", lockCanvasTouch, { passive: false });
+    cv.addEventListener("touchend", lockCanvasTouch, { passive: false });
+    cv.addEventListener("touchcancel", lockCanvasTouch, { passive: false });
+  } catch (e) {}
+});
+</script>
+<!-- ==================== /SMOOTH TOUCH & MOVEMENT FIX ==================== -->
+
 </body>
 </html>
