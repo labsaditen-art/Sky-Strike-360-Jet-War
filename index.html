@@ -6605,7 +6605,105 @@ window.addEventListener("DOMContentLoaded", function () {
 })();
 </script>
 <!-- ==================== /SKY 360: FIX LAUNCH, APP & SHARE BUTTONS ==================== -->
+<!-- ==================== SKY 360: DIRECT PLAY START PATCH ==================== -->
+<script>
+(function () {
+  function startSkyStrikeNow() {
+    const menu = document.getElementById("menuOverlay");
+    const hud = document.getElementById("hud");
+    const statusRow = document.getElementById("statusRow");
+    const empBtn = document.getElementById("empBtn");
+    const pauseModal = document.getElementById("pauseModal");
 
+    if (pauseModal) pauseModal.style.setProperty("display", "none", "important");
+    if (menu) {
+      menu.style.setProperty("display", "none", "important");
+      menu.style.setProperty("visibility", "hidden", "important");
+    }
+    if (hud) {
+      hud.style.setProperty("display", "flex", "important");
+      hud.style.setProperty("visibility", "visible", "important");
+    }
+    if (statusRow) {
+      statusRow.style.setProperty("display", "flex", "important");
+      statusRow.style.setProperty("visibility", "visible", "important");
+    }
+    if (empBtn) {
+      empBtn.style.setProperty("display", "flex", "important");
+      empBtn.style.setProperty("visibility", "visible", "important");
+    }
+
+    const cv = document.getElementById("gameCanvas") || document.querySelector("canvas");
+    if (cv) {
+      cv.style.setProperty("display", "block", "important");
+      cv.style.setProperty("visibility", "visible", "important");
+      cv.style.setProperty("opacity", "1", "important");
+      cv.style.setProperty("z-index", "5", "important");
+      cv.width = window.innerWidth;
+      cv.height = window.innerHeight;
+    }
+  }
+
+  document.addEventListener("click", function (e) {
+    const target = e.target && e.target.closest ? e.target.closest("#startGameBtn, .play-btn") : null;
+    if (!target) return;
+    if (/LAUNCH\s*LEVEL/i.test(target.textContent || "")) {
+      setTimeout(startSkyStrikeNow, 30);
+    }
+  }, true);
+})();
+</script>
+<!-- ==================== /SKY 360: DIRECT PLAY START PATCH ==================== -->
+<!-- ==================== SKY 360: DIRECT PLAY START PATCH ==================== -->
+<script>
+(function () {
+  function startSkyStrikeNow() {
+    const menu = document.getElementById("menuOverlay");
+    const hud = document.getElementById("hud");
+    const statusRow = document.getElementById("statusRow");
+    const empBtn = document.getElementById("empBtn");
+    const pauseModal = document.getElementById("pauseModal");
+
+    if (pauseModal) pauseModal.style.setProperty("display", "none", "important");
+    if (menu) {
+      menu.style.setProperty("display", "none", "important");
+      menu.style.setProperty("visibility", "hidden", "important");
+    }
+    if (hud) {
+      hud.style.setProperty("display", "flex", "important");
+      hud.style.setProperty("visibility", "visible", "important");
+    }
+    if (statusRow) {
+      statusRow.style.setProperty("display", "flex", "important");
+      statusRow.style.setProperty("visibility", "visible", "important");
+    }
+    if (empBtn) {
+      empBtn.style.setProperty("display", "flex", "important");
+      empBtn.style.setProperty("visibility", "visible", "important");
+    }
+
+    const cv = document.getElementById("gameCanvas") || document.querySelector("canvas");
+    if (cv) {
+      cv.style.setProperty("display", "block", "important");
+      cv.style.setProperty("visibility", "visible", "important");
+      cv.style.setProperty("opacity", "1", "important");
+      cv.style.setProperty("z-index", "5", "important");
+      cv.width = window.innerWidth;
+      cv.height = window.innerHeight;
+    }
+  }
+
+  document.addEventListener("click", function (e) {
+    const target = e.target && e.target.closest ? e.target.closest("#startGameBtn, .play-btn") : null;
+    if (!target) return;
+    if (/LAUNCH\s*LEVEL/i.test(target.textContent || "")) {
+      setTimeout(startSkyStrikeNow, 30);
+    }
+  }, true);
+})();
+</script>
+<!-- ==================== /SKY 360: DIRECT PLAY START PATCH ==================== -->
+✈️ Sky Strike - Level 1 | Best Score: 0
 </body>
 </html>
 
