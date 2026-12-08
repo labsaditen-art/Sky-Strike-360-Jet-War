@@ -2875,6 +2875,293 @@ window.addEventListener("DOMContentLoaded", function () {
 });
 </script>
 <!-- ==================== /SKY STRIKE 360: FORCE ACTIVE JET PACK & BILINGUAL CARD ==================== -->
+<!-- ==================== SKY STRIKE 360: NATIVE HANGAR & MAPS INTEGRATION ==================== -->
+<style>
+  /* උඩ popup බටන් එක සහ popup modal එක සඟවන්න */
+  #ss360-open-shop-btn,
+  #ss360-shop-modal,
+  [id*="ss360-shop-open"],
+  [id*="ss360-modal"] {
+    display: none !important;
+  }
+
+  #ss360-native-panel {
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(56, 189, 248, 0.25);
+    font-family: system-ui, sans-serif;
+  }
+
+  #ss360-native-search {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 8px 10px;
+    margin-bottom: 8px;
+    border-radius: 10px;
+    border: 1px solid #334155;
+    background: #0b1220;
+    color: #f8fafc;
+    font-size: 12px;
+    outline: none;
+  }
+
+  #ss360-native-list {
+    max-height: 230px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-right: 2px;
+  }
+
+  .ss360-hangar-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: #111927;
+    border: 1px solid rgba(56, 189, 248, 0.22);
+    border-left: 3px solid #38bdf8;
+  }
+
+  .ss360-hangar-info {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-align: left;
+  }
+
+  .ss360-hangar-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: #f8fafc;
+  }
+
+  .ss360-hangar-sub {
+    font-size: 11px;
+    color: #4ade80;
+    margin-top: 2px;
+  }
+
+  .ss360-hangar-btn {
+    padding: 7px 14px;
+    border-radius: 8px;
+    border: none;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+    text-transform: uppercase;
+  }
+
+  .ss360-btn-buy {
+    background: #f97316;
+    color: #ffffff;
+  }
+
+  .ss360-btn-select {
+    background: #ea580c;
+    color: #ffffff;
+  }
+
+  .ss360-btn-equipped {
+    background: #22c55e;
+    color: #052e16;
+  }
+</style>
+
+<script>
+window.addEventListener("DOMContentLoaded", function () {
+  try {
+    const SHOP_KEY = "skystrike360_original_addon_v1";
+    let currentTab = "jets"; // "jets" or "maps"
+    let searchQuery = "";
+
+    const JET_NAMES = [
+      "Sky Falcon", "Solar Flare", "Shadow Phantom", "Thunder Striker",
+      "Frost Viper", "Crimson Dragon", "Emerald Vortex", "Cosmic Nova"
+    ];
+    const MAP_NAMES = [
+      "Neon Skyline", "Volcano Ridge", "Arctic Storm", "Cyber Canyon",
+      "Deep Nebula", "Golden Desert", "Oceanic Base", "Orbital Ring"
+    ];
+
+    function getShopData() {
+      let d = { coins: 0, unlockedJets: [], selectedJet: null, unlockedMaps: [], selectedMap: null };
+      try {
+        const raw = JSON.parse(localStorage.getItem(SHOP_KEY) || "null");
+        if (raw && typeof raw === "object") d = Object.assign(d, raw);
+      } catch (e) {}
+      if (!Array.isArray(d.unlockedJets)) d.unlockedJets = [];
+      if (!Array.isArray(d.unlockedMaps)) d.unlockedMaps = [];
+      return d;
+    }
+
+    function saveShopData(d) {
+      try { localStorage.setItem(SHOP_KEY, JSON.stringify(d)); } catch (e) {}
+    }
+
+    function getScreenCoins() {
+      let best = 0;
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      let n;
+      while ((n = walker.nextNode())) {
+        const m = (n.nodeValue || "").trim().match(/^Coins?\s*:\s*([0-9,]+)/i);
+        if (m && m[1]) {
+          const val = Number(m[1].replace(/,/g, ""));
+          if (!Number.isNaN(val) && val > best) best = val;
+        }
+      }
+      return best;
+    }
+
+    // උඩ තියෙන popup button එක hide කරන්න
+    document.querySelectorAll("button, div").forEach(function (el) {
+      if (el.children.length === 0 && /Jets\s*\/\s*Maps/i.test((el.textContent || "").trim())) {
+        el.style.display = "none";
+      }
+    });
+
+    function findHangarContainer() {
+      const candidates = document.querySelectorAll("div, section");
+      for (let i = 0; i < candidates.length; i++) {
+        const txt = candidates[i].textContent || "";
+        if (
+          (txt.includes("FIGHTER AIRCRAFT HANGAR") || txt.includes("EQUIPPED") || txt.includes("SELECT")) &&
+          !txt.includes("WEAPON & ENGINE UPGRADES") &&
+          candidates[i].querySelectorAll("button").length >= 2
+        ) {
+          return candidates[i];
+        }
+      }
+      return null;
+    }
+
+    function renderNativeList() {
+      const list = document.getElementById("ss360-native-list");
+      if (!list) return;
+
+      const d = getShopData();
+      const liveCoins = Math.max(Number(d.coins) || 0, getScreenCoins());
+      if (liveCoins > (Number(d.coins) || 0)) {
+        d.coins = liveCoins;
+        saveShopData(d);
+      }
+
+      const isJets = currentTab === "jets";
+      const total = isJets ? 500 : 1000;
+      const basePrice = isJets ? 500 : 1000;
+      const stepPrice = isJets ? 25 : 50;
+      const unlocked = isJets ? d.unlockedJets : d.unlockedMaps;
+      const selected = isJets ? Number(d.selectedJet) : Number(d.selectedMap);
+
+      const q = searchQuery.trim();
+      let indices = [];
+      for (let i = 1; i <= total; i++) {
+        if (!q || String(i).includes(q)) {
+          indices.push(i);
+          if (indices.length >= 60) break;
+        }
+      }
+
+      list.innerHTML = "";
+      indices.forEach(function (idx) {
+        const price = basePrice + (idx - 1) * stepPrice;
+        const isUnlocked = unlocked.includes(idx);
+        const isEquipped = selected === idx;
+        const namePool = isJets ? JET_NAMES : MAP_NAMES;
+        const itemName = namePool[(idx - 1) % namePool.length] + " #" + idx;
+        const bonusPct = 10 + (idx % 45);
+
+        const row = document.createElement("div");
+        row.className = "ss360-hangar-row";
+        row.style.borderLeftColor = isJets ? "#38bdf8" : "#a855f7";
+
+        const info = document.createElement("div");
+        info.className = "ss360-hangar-info";
+        info.innerHTML =
+          '<span style="font-size:18px;">' + (isJets ? "✈️" : "🗺️") + "</span>" +
+          '<div>' +
+            '<div class="ss360-hangar-title">' + itemName + "</div>" +
+            '<div class="ss360-hangar-sub">+' + bonusPct + "% Power & Speed · " + (isUnlocked ? "Unlocked" : price + " Coins") + "</div>" +
+          "</div>";
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "ss360-hangar-btn " + (isEquipped ? "ss360-btn-equipped" : isUnlocked ? "ss360-btn-select" : "ss360-btn-buy");
+        btn.textContent = isEquipped ? "EQUIPPED" : isUnlocked ? "SELECT" : "BUY (" + price + ")";
+
+        btn.addEventListener("click", function () {
+          const fresh = getShopData();
+          const curCoins = Math.max(Number(fresh.coins) || 0, getScreenCoins());
+          fresh.coins = curCoins;
+          const arr = isJets ? fresh.unlockedJets : fresh.unlockedMaps;
+
+          if (!arr.includes(idx)) {
+            if (curCoins < price) {
+              alert("Coins මදි මචං! (" + price + " Coins ඕනේ)");
+              return;
+            }
+            fresh.coins = curCoins - price;
+            arr.push(idx);
+          }
+
+          if (isJets) fresh.selectedJet = idx;
+          else fresh.selectedMap = idx;
+
+          saveShopData(fresh);
+          renderNativeList();
+        });
+
+        row.appendChild(info);
+        row.appendChild(btn);
+        list.appendChild(row);
+      });
+    }
+
+    function injectIntoHangar() {
+      const hangar = findHangarContainer();
+      if (!hangar) return;
+
+      let panel = document.getElementById("ss360-native-panel");
+      if (!panel) {
+        panel = document.createElement("div");
+        panel.id = "ss360-native-panel";
+        panel.innerHTML =
+          '<input id="ss360-native-search" type="text" placeholder="Search number (e.g. 1, 8, 50)..." />' +
+          '<div id="ss360-native-list"></div>';
+        hangar.appendChild(panel);
+
+        const inp = document.getElementById("ss360-native-search");
+        if (inp) {
+          inp.addEventListener("input", function () {
+            searchQuery = inp.value || "";
+            renderNativeList();
+          });
+        }
+        renderNativeList();
+      }
+    }
+
+    // Original JETS (500) / MAPS (1000) tab clicks හඳුනාගැනීම
+    document.addEventListener("click", function (e) {
+      const btn = e.target && e.target.closest ? e.target.closest("button") : null;
+      if (!btn) return;
+      const t = (btn.textContent || "").trim();
+      if (/^JETS\s*\(500\)/i.test(t)) {
+        currentTab = "jets";
+        setTimeout(function () { injectIntoHangar(); renderNativeList(); }, 60);
+      } else if (/^MAPS\s*\(1000\)/i.test(t)) {
+        currentTab = "maps";
+        setTimeout(function () { injectIntoHangar(); renderNativeList(); }, 60);
+      }
+    }, true);
+
+    setInterval(injectIntoHangar, 600);
+  } catch (e) {}
+});
+</script>
+<!-- ==================== /SKY STRIKE 360: NATIVE HANGAR & MAPS INTEGRATION ==================== -->
 
 </body>
 </html>
