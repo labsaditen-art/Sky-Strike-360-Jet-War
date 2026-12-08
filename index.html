@@ -1,584 +1,360 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Sky Strike 360 Jet War - 2P Arena</title>
-  <style>
-    * {
-      box-sizing: border-box;
-      user-select: none;
-      -webkit-user-select: none;
-      touch-action: none;
-    }
-    html, body {
-      margin: 0;
-      padding: 0;
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background: #020617;
-      font-family: system-ui, -apple-system, sans-serif;
-      color: #f8fafc;
-    }
-    #gameCanvas {
-      display: block;
-      width: 100vw;
-      height: 100vh;
-      background: radial-gradient(circle at center, #0f172a 0%, #020617 100%);
-    }
-    #hud {
-      position: fixed;
-      top: 10px;
-      left: 10px;
-      z-index: 20;
-      display: flex;
-      gap: 10px;
-      align-items: center;
-      background: rgba(15, 23, 42, 0.85);
-      border: 1px solid rgba(56, 189, 248, 0.45);
-      padding: 8px 12px;
-      border-radius: 10px;
-      font-size: 13px;
-      font-weight: 700;
-    }
-    #fire-btn {
-      position: fixed;
-      bottom: 22px;
-      left: 22px;
-      z-index: 25;
-      width: 74px;
-      height: 74px;
-      border-radius: 50%;
-      border: 2px solid #f97316;
-      background: rgba(234, 88, 12, 0.85);
-      color: #ffffff;
-      font-size: 14px;
-      font-weight: 800;
-      cursor: pointer;
-      box-shadow: 0 6px 20px rgba(234, 88, 12, 0.45);
-    }
-    #mp-fab {
-      position: fixed;
-      bottom: 22px;
-      right: 16px;
-      z-index: 50;
-      padding: 10px 14px;
-      border-radius: 999px;
-      border: 1px solid #38bdf8;
-      background: #0f172a;
-      color: #ffffff;
-      font-size: 13px;
-      font-weight: 800;
-      cursor: pointer;
-      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5);
-    }
-    #mp-drawer {
-      display: none;
-      position: fixed;
-      bottom: 72px;
-      right: 16px;
-      z-index: 50;
-      width: 275px;
-      max-width: calc(100vw - 32px);
-      background: rgba(15, 23, 42, 0.96);
-      border: 1px solid #38bdf8;
-      border-radius: 12px;
-      padding: 10px;
-      font-size: 12px;
-      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65);
-    }
-    .mp-row {
-      display: flex;
-      gap: 6px;
-      margin-bottom: 6px;
-      align-items: center;
-    }
-    .mp-inp {
-      flex: 1;
-      min-width: 0;
-      padding: 6px 8px;
-      border-radius: 6px;
-      border: 1px solid #334155;
-      background: #020617;
-      color: #ffffff;
-      font-size: 12px;
-      touch-action: manipulation;
-    }
-    .mp-btn {
-      padding: 6px 9px;
-      border-radius: 6px;
-      border: none;
-      color: #ffffff;
-      font-weight: 700;
-      font-size: 11px;
-      cursor: pointer;
-      touch-action: manipulation;
-    }
-    #mp-chat {
-      height: 80px;
-      overflow-y: auto;
-      background: #020617;
-      border: 1px solid #1e293b;
-      border-radius: 6px;
-      padding: 6px;
-      margin-bottom: 6px;
-      touch-action: pan-y;
-    }
-    .mp-msg {
-      margin-bottom: 3px;
-      line-height: 1.3;
-      word-break: break-word;
-    }
-  </style>
-</head>
-<body>
-  <canvas id="gameCanvas"></canvas>
+<!-- ==================== SKY STRIKE 2P MULTIPLAYER START ==================== -->
+<style>
+  #mp-panel {
+    position: fixed;
+    top: 10px;
+    right: 10px;
+    z-index: 99999;
+    background: rgba(15, 23, 42, 0.94);
+    color: #f8fafc;
+    padding: 12px;
+    border-radius: 12px;
+    width: 280px;
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 13px;
+    border: 1px solid #38bdf8;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+  }
+  #mp-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-weight: 700;
+    margin-bottom: 8px;
+    color: #38bdf8;
+  }
+  #mp-toggle-body {
+    background: transparent;
+    color: #cbd5e1;
+    border: 1px solid #475569;
+    border-radius: 6px;
+    padding: 2px 7px;
+    font-size: 11px;
+    cursor: pointer;
+  }
+  .mp-row {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 8px;
+    align-items: center;
+  }
+  .mp-input {
+    flex: 1;
+    min-width: 0;
+    padding: 6px 8px;
+    border-radius: 6px;
+    border: 1px solid #334155;
+    background: #0f172a;
+    color: #ffffff;
+    font-size: 12px;
+  }
+  .mp-btn {
+    padding: 6px 10px;
+    border-radius: 6px;
+    border: none;
+    color: #ffffff;
+    font-weight: 600;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  #mp-create-btn { background: #0284c7; }
+  #mp-join-btn { background: #16a34a; }
+  #mp-start-btn { flex: 1; background: #9333ea; }
+  #mp-mic-btn { background: #ea580c; }
+  #mp-send-btn { background: #2563eb; }
+  #mp-status {
+    margin-bottom: 6px;
+    color: #fde047;
+    font-size: 12px;
+    word-break: break-word;
+  }
+  #mp-stats {
+    margin-bottom: 8px;
+    background: rgba(2, 6, 23, 0.7);
+    padding: 6px 8px;
+    border-radius: 6px;
+    font-size: 12px;
+  }
+  #mp-chat-box {
+    height: 95px;
+    overflow-y: auto;
+    background: #020617;
+    padding: 6px;
+    border-radius: 6px;
+    margin-bottom: 6px;
+    font-size: 12px;
+    border: 1px solid #1e293b;
+  }
+  .mp-chat-line {
+    margin-bottom: 4px;
+    line-height: 1.3;
+    word-break: break-word;
+  }
+</style>
 
-  <div id="hud">
-    <span>SCORE: <b id="hud-score">0</b></span>
-    <span>🪙 <b id="hud-coins">0</b></span>
-    <span>❤️ <b id="hud-hp">100</b></span>
+<div id="mp-panel">
+  <div id="mp-header">
+    <span>✈️ 2P Online Arena</span>
+    <button id="mp-toggle-body" type="button" onclick="mpTogglePanel()">Hide</button>
   </div>
 
-  <button id="fire-btn" type="button">FIRE</button>
-
-  <button id="mp-fab" type="button" onclick="mpToggleDrawer()">✈️ 2P Arena</button>
-
-  <div id="mp-drawer">
+  <div id="mp-content">
     <div class="mp-row">
-      <button class="mp-btn" style="background:#0284c7" type="button" onclick="mpCreate()">Create</button>
-      <input id="mp-code" class="mp-inp" type="text" placeholder="Code" maxlength="6" />
-      <button class="mp-btn" style="background:#16a34a" type="button" onclick="mpJoin()">Join</button>
+      <button id="mp-create-btn" class="mp-btn" type="button" onclick="mpCreateRoom()">Create</button>
+      <input id="mp-join-code" class="mp-input" type="text" placeholder="6-digit Code" maxlength="6">
+      <button id="mp-join-btn" class="mp-btn" type="button" onclick="mpJoinRoom()">Join</button>
     </div>
 
-    <div id="mp-status" style="color:#fde047;margin-bottom:5px;">Status: Offline</div>
-    <div style="margin-bottom:6px;">
-      Me: <b id="mp-me">0</b> | Rival: <b id="mp-rival">0</b> | 🪙 <b id="mp-coins">0</b>
+    <div id="mp-status">Status: Disconnected</div>
+
+    <div id="mp-stats">
+      🪙 Coins: <b id="mp-coins">0</b> | Me: <b id="mp-my-score">0</b> | Rival: <b id="mp-opp-score">0</b>
     </div>
 
     <div class="mp-row">
-      <button class="mp-btn" style="background:#9333ea;flex:1" type="button" onclick="mpStartMatch()">Start 60s Match</button>
-      <button id="mp-mic" class="mp-btn" style="background:#ea580c" type="button" onclick="mpToggleMic()">🎙️ Off</button>
+      <button id="mp-start-btn" class="mp-btn" type="button" onclick="mpStartMatch()">Start 60s Match</button>
+      <button id="mp-mic-btn" class="mp-btn" type="button" onclick="mpToggleMic()">🎙️ Mic Off</button>
     </div>
 
-    <div id="mp-chat"></div>
+    <div id="mp-chat-box"></div>
 
-    <div class="mp-row" style="margin-bottom:0">
-      <input id="mp-chat-inp" class="mp-inp" type="text" placeholder="Chat with rival..." onkeydown="if(event.key==='Enter') mpSendChat()" />
-      <button class="mp-btn" style="background:#2563eb" type="button" onclick="mpSendChat()">Send</button>
+    <div class="mp-row" style="margin-bottom:0;">
+      <input id="mp-chat-input" class="mp-input" type="text" placeholder="Type message..." onkeydown="if(event.key==='Enter') mpSendChat()">
+      <button id="mp-send-btn" class="mp-btn" type="button" onclick="mpSendChat()">Send</button>
     </div>
-
-    <audio id="mp-audio" autoplay playsinline></audio>
   </div>
 
-  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
-  <script>
-    (function () {
-      const COIN_STORAGE_KEY = "skystrike_360_jetwar_coins";
-      let coins = 0;
+  <audio id="mp-remote-audio" autoplay playsinline></audio>
+</div>
+
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+  (function () {
+    const COIN_KEY = "skystrike_360_coins_v1";
+    let peer = null;
+    let dataConn = null;
+    let voiceCall = null;
+    let localStream = null;
+    let micEnabled = false;
+
+    let myScore = 0;
+    let oppScore = 0;
+    let coins = Number(localStorage.getItem(COIN_KEY) || 0);
+    let matchTimer = null;
+    let matchActive = false;
+
+    function updateUI() {
+      document.getElementById("mp-coins").textContent = coins;
+      document.getElementById("mp-my-score").textContent = myScore;
+      document.getElementById("mp-opp-score").textContent = oppScore;
+    }
+
+    function setStatus(text) {
+      document.getElementById("mp-status").textContent = "Status: " + text;
+    }
+
+    function appendChat(msg) {
+      const box = document.getElementById("mp-chat-box");
+      const line = document.createElement("div");
+      line.className = "mp-chat-line";
+      line.textContent = msg;
+      box.appendChild(line);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function randomCode() {
+      return String(Math.floor(100000 + Math.random() * 900000));
+    }
+
+    async function ensureMicStream() {
+      if (localStream) return localStream;
+      localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+      localStream.getAudioTracks().forEach((track) => {
+        track.enabled = micEnabled;
+      });
+      return localStream;
+    }
+
+    function attachCallListeners(call) {
+      call.on("stream", (remoteStream) => {
+        const audioEl = document.getElementById("mp-remote-audio");
+        audioEl.srcObject = remoteStream;
+        audioEl.play().catch(() => {});
+        appendChat("🔊 Voice chat connected!");
+      });
+      call.on("error", () => {
+        appendChat("⚠️ Voice call error.");
+      });
+    }
+
+    function attachDataListeners(conn) {
+      conn.on("open", () => {
+        setStatus("Opponent Connected!");
+        appendChat("✅ Rival joined the room.");
+        conn.send({ type: "score", score: myScore });
+      });
+
+      conn.on("data", (payload) => {
+        if (!payload || typeof payload !== "object") return;
+        if (payload.type === "chat") {
+          appendChat("Rival: " + String(payload.text || ""));
+        } else if (payload.type === "score") {
+          oppScore = Number(payload.score) || 0;
+          updateUI();
+        } else if (payload.type === "start_match") {
+          runMatch(false);
+        }
+      });
+
+      conn.on("close", () => {
+        setStatus("Opponent disconnected.");
+        appendChat("❌ Rival left the room.");
+      });
+    }
+
+    function finishMatch() {
+      matchActive = false;
+      if (myScore > oppScore) {
+        coins += 250;
+        localStorage.setItem(COIN_KEY, String(coins));
+        appendChat("🏆 You WON! +250 Coins earned!");
+      } else if (myScore < oppScore) {
+        appendChat("😅 Rival won! Better luck next match.");
+      } else {
+        coins += 50;
+        localStorage.setItem(COIN_KEY, String(coins));
+        appendChat("🤝 Tie match! +50 Coins earned!");
+      }
+      updateUI();
+    }
+
+    function runMatch(sendSignal) {
+      clearTimeout(matchTimer);
+      myScore = 0;
+      oppScore = 0;
+      matchActive = true;
+      updateUI();
+      appendChat("🚀 60s Match started! Score fast!");
+
+      if (sendSignal && dataConn && dataConn.open) {
+        dataConn.send({ type: "start_match" });
+      }
+
+      matchTimer = setTimeout(finishMatch, 60000);
+    }
+
+    window.mpTogglePanel = function () {
+      const content = document.getElementById("mp-content");
+      const btn = document.getElementById("mp-toggle-body");
+      const hidden = content.style.display === "none";
+      content.style.display = hidden ? "block" : "none";
+      btn.textContent = hidden ? "Hide" : "Show";
+    };
+
+    window.mpCreateRoom = function () {
+      if (peer) peer.destroy();
+      const code = randomCode();
+      peer = new Peer("skystrike360-" + code);
+
+      peer.on("open", () => {
+        setStatus("Code: " + code + " (Waiting for rival...)");
+        appendChat("🔑 Room Code: " + code);
+      });
+
+      peer.on("connection", (conn) => {
+        dataConn = conn;
+        attachDataListeners(dataConn);
+      });
+
+      peer.on("call", async (call) => {
+        voiceCall = call;
+        try {
+          const stream = await ensureMicStream();
+          call.answer(stream);
+          attachCallListeners(call);
+        } catch (err) {
+          call.answer();
+          attachCallListeners(call);
+          appendChat("⚠️ Mic blocked; you can still hear rival.");
+        }
+      });
+
+      peer.on("error", (err) => {
+        setStatus("Error: " + (err.type || "connection"));
+      });
+    };
+
+    window.mpJoinRoom = function () {
+      const code = document.getElementById("mp-join-code").value.trim();
+      if (!code) {
+        appendChat("⚠️ Enter a 6-digit room code first.");
+        return;
+      }
+      if (peer) peer.destroy();
+      const hostId = "skystrike360-" + code;
+      peer = new Peer();
+
+      peer.on("open", async () => {
+        setStatus("Connecting to " + code + "...");
+        dataConn = peer.connect(hostId);
+        attachDataListeners(dataConn);
+
+        try {
+          const stream = await ensureMicStream();
+          voiceCall = peer.call(hostId, stream);
+          if (voiceCall) attachCallListeners(voiceCall);
+        } catch (err) {
+          appendChat("⚠️ Mic permission denied; voice send off.");
+        }
+      });
+
+      peer.on("error", (err) => {
+        setStatus("Error: " + (err.type || "join failed"));
+      });
+    };
+
+    window.mpToggleMic = async function () {
+      const btn = document.getElementById("mp-mic-btn");
       try {
-        coins = Number(localStorage.getItem(COIN_STORAGE_KEY) || 0);
-      } catch (e) {
-        coins = 0;
-      }
-
-      const canvas = document.getElementById("gameCanvas");
-      const ctx = canvas.getContext("2d");
-
-      function resizeCanvas() {
-        canvas.width = window.innerWidth;
-        canvas.height = window.innerHeight;
-      }
-      window.addEventListener("resize", resizeCanvas);
-      resizeCanvas();
-
-      const keys = {};
-      window.addEventListener("keydown", (e) => {
-        keys[e.key.toLowerCase()] = true;
-        if (e.key === " ") shootBullet();
-      });
-      window.addEventListener("keyup", (e) => {
-        keys[e.key.toLowerCase()] = false;
-      });
-
-      const player = {
-        x: canvas.width / 2,
-        y: canvas.height / 2,
-        angle: -Math.PI / 2,
-        speed: 4.2,
-        hp: 100,
-        score: 0
-      };
-
-      let bullets = [];
-      let enemies = [];
-      let stars = Array.from({ length: 70 }, () => ({
-        x: Math.random() * canvas.width,
-        y: Math.random() * canvas.height,
-        r: Math.random() * 1.8 + 0.5,
-        s: Math.random() * 1.2 + 0.3
-      }));
-
-      let pointerActive = false;
-      let pointerTarget = { x: player.x, y: player.y };
-
-      canvas.addEventListener("pointerdown", (e) => {
-        pointerActive = true;
-        pointerTarget = { x: e.clientX, y: e.clientY };
-      });
-      canvas.addEventListener("pointermove", (e) => {
-        if (!pointerActive) return;
-        pointerTarget = { x: e.clientX, y: e.clientY };
-      });
-      canvas.addEventListener("pointerup", () => {
-        pointerActive = false;
-      });
-
-      function shootBullet() {
-        bullets.push({
-          x: player.x + Math.cos(player.angle) * 22,
-          y: player.y + Math.sin(player.angle) * 22,
-          vx: Math.cos(player.angle) * 9,
-          vy: Math.sin(player.angle) * 9,
-          life: 65
+        const stream = await ensureMicStream();
+        micEnabled = !micEnabled;
+        stream.getAudioTracks().forEach((track) => {
+          track.enabled = micEnabled;
         });
+        btn.textContent = micEnabled ? "🎙️ Mic On" : "🎙️ Mic Off";
+        appendChat(micEnabled ? "🎙️ Microphone ON" : "🔇 Microphone MUTED");
+      } catch (err) {
+        appendChat("⚠️ Allow microphone access in browser/app settings.");
       }
+    };
 
-      document.getElementById("fire-btn").addEventListener("click", shootBullet);
-
-      function spawnEnemy() {
-        const edge = Math.floor(Math.random() * 4);
-        let x = 0, y = 0;
-        if (edge === 0) { x = Math.random() * canvas.width; y = -20; }
-        else if (edge === 1) { x = canvas.width + 20; y = Math.random() * canvas.height; }
-        else if (edge === 2) { x = Math.random() * canvas.width; y = canvas.height + 20; }
-        else { x = -20; y = Math.random() * canvas.height; }
-
-        enemies.push({
-          x, y,
-          r: 16,
-          speed: 1.7 + Math.random() * 1.1
-        });
+    window.mpSendChat = function () {
+      const input = document.getElementById("mp-chat-input");
+      const text = input.value.trim();
+      if (!text) return;
+      appendChat("Me: " + text);
+      if (dataConn && dataConn.open) {
+        dataConn.send({ type: "chat", text });
+      } else {
+        appendChat("ℹ️ Connect to a room to deliver chat to rival.");
       }
+      input.value = "";
+    };
 
-      setInterval(spawnEnemy, 1100);
+    window.mpStartMatch = function () {
+      runMatch(true);
+    };
 
-      function syncHud() {
-        document.getElementById("hud-score").textContent = player.score;
-        document.getElementById("hud-coins").textContent = coins;
-        document.getElementById("hud-hp").textContent = Math.max(0, Math.floor(player.hp));
-        document.getElementById("mp-coins").textContent = coins;
-        document.getElementById("mp-me").textContent = mpMyScore;
-        document.getElementById("mp-rival").textContent = mpOppScore;
+    window.addMultiplayerPoint = function (points = 10) {
+      if (!matchActive) return;
+      myScore += Number(points) || 10;
+      updateUI();
+      if (dataConn && dataConn.open) {
+        dataConn.send({ type: "score", score: myScore });
       }
+    };
 
-      function updateGame() {
-        let dx = 0, dy = 0;
-        if (keys["w"] || keys["arrowup"]) dy -= 1;
-        if (keys["s"] || keys["arrowdown"]) dy += 1;
-        if (keys["a"] || keys["arrowleft"]) dx -= 1;
-        if (keys["d"] || keys["arrowright"]) dx += 1;
-
-        if (dx !== 0 || dy !== 0) {
-          const len = Math.hypot(dx, dy);
-          player.x += (dx / len) * player.speed;
-          player.y += (dy / len) * player.speed;
-          player.angle = Math.atan2(dy, dx);
-        } else if (pointerActive) {
-          const ang = Math.atan2(pointerTarget.y - player.y, pointerTarget.x - player.x);
-          const dist = Math.hypot(pointerTarget.x - player.x, pointerTarget.y - player.y);
-          player.angle = ang;
-          if (dist > 8) {
-            player.x += Math.cos(ang) * player.speed;
-            player.y += Math.sin(ang) * player.speed;
-          }
-        }
-
-        player.x = Math.max(20, Math.min(canvas.width - 20, player.x));
-        player.y = Math.max(20, Math.min(canvas.height - 20, player.y));
-
-        bullets.forEach((b) => {
-          b.x += b.vx;
-          b.y += b.vy;
-          b.life -= 1;
-        });
-        bullets = bullets.filter((b) => b.life > 0);
-
-        enemies.forEach((en) => {
-          const ang = Math.atan2(player.y - en.y, player.x - en.x);
-          en.x += Math.cos(ang) * en.speed;
-          en.y += Math.sin(ang) * en.speed;
-
-          bullets.forEach((b) => {
-            if (Math.hypot(b.x - en.x, b.y - en.y) < en.r + 6) {
-              en.dead = true;
-              b.life = 0;
-              player.score += 10;
-              if (typeof window.mpAddScore === "function") {
-                window.mpAddScore(10);
-              }
-              syncHud();
-            }
-          });
-
-          if (Math.hypot(player.x - en.x, player.y - en.y) < en.r + 16) {
-            en.dead = true;
-            player.hp -= 15;
-            if (player.hp <= 0) {
-              player.hp = 100;
-              player.score = 0;
-            }
-            syncHud();
-          }
-        });
-
-        enemies = enemies.filter((en) => !en.dead);
-      }
-
-      function drawGame() {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-        ctx.fillStyle = "#94a3b8";
-        stars.forEach((s) => {
-          s.y += s.s;
-          if (s.y > canvas.height) {
-            s.y = 0;
-            s.x = Math.random() * canvas.width;
-          }
-          ctx.beginPath();
-          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-          ctx.fill();
-        });
-
-        bullets.forEach((b) => {
-          ctx.fillStyle = "#fde047";
-          ctx.beginPath();
-          ctx.arc(b.x, b.y, 4, 0, Math.PI * 2);
-          ctx.fill();
-        });
-
-        enemies.forEach((en) => {
-          ctx.fillStyle = "#ef4444";
-          ctx.beginPath();
-          ctx.arc(en.x, en.y, en.r, 0, Math.PI * 2);
-          ctx.fill();
-        });
-
-        ctx.save();
-        ctx.translate(player.x, player.y);
-        ctx.rotate(player.angle);
-        ctx.fillStyle = "#38bdf8";
-        ctx.beginPath();
-        ctx.moveTo(22, 0);
-        ctx.lineTo(-16, -13);
-        ctx.lineTo(-9, 0);
-        ctx.lineTo(-16, 13);
-        ctx.closePath();
-        ctx.fill();
-        ctx.restore();
-      }
-
-      function loop() {
-        updateGame();
-        drawGame();
-        requestAnimationFrame(loop);
-      }
-
-      // ==================== 2P MULTIPLAYER + VOICE + CHAT + REWARD ====================
-      let peer = null;
-      let conn = null;
-      let call = null;
-      let localStream = null;
-      let micOn = false;
-      let mpMyScore = 0;
-      let mpOppScore = 0;
-      let mpActive = false;
-      let mpTimer = null;
-
-      function mpSetStatus(msg) {
-        const el = document.getElementById("mp-status");
-        if (el) el.textContent = "Status: " + msg;
-      }
-
-      function mpLog(text) {
-        const box = document.getElementById("mp-chat");
-        if (!box) return;
-        const row = document.createElement("div");
-        row.className = "mp-msg";
-        row.textContent = text;
-        box.appendChild(row);
-        box.scrollTop = box.scrollHeight;
-      }
-
-      function saveCoins() {
-        try {
-          localStorage.setItem(COIN_STORAGE_KEY, String(coins));
-        } catch (e) {}
-      }
-
-      async function getMic() {
-        if (localStream) return localStream;
-        localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
-        localStream.getAudioTracks().forEach((t) => { t.enabled = micOn; });
-        return localStream;
-      }
-
-      function bindCall(c) {
-        if (!c) return;
-        c.on("stream", (remoteStream) => {
-          const aud = document.getElementById("mp-audio");
-          if (aud) {
-            aud.srcObject = remoteStream;
-            aud.play().catch(() => {});
-          }
-          mpLog("🔊 Voice connected!");
-        });
-      }
-
-      function runMatch(broadcast) {
-        clearTimeout(mpTimer);
-        mpMyScore = 0;
-        mpOppScore = 0;
-        mpActive = true;
-        syncHud();
-        mpLog("🚀 60s Match started!");
-
-        if (broadcast && conn && conn.open) {
-          conn.send({ type: "start" });
-        }
-
-        mpTimer = setTimeout(() => {
-          mpActive = false;
-          if (mpMyScore > mpOppScore) {
-            coins += 250;
-            saveCoins();
-            mpLog("🏆 You WON! +250 Coins!");
-          } else if (mpMyScore < mpOppScore) {
-            mpLog("😅 Rival won this match!");
-          } else {
-            coins += 50;
-            saveCoins();
-            mpLog("🤝 Draw! +50 Coins!");
-          }
-          syncHud();
-        }, 60000);
-      }
-
-      function bindConn(dc) {
-        if (!dc) return;
-        dc.on("open", () => {
-          mpSetStatus("Connected!");
-          mpLog("✅ Rival joined!");
-          dc.send({ type: "score", value: mpMyScore });
-        });
-        dc.on("data", (data) => {
-          if (!data) return;
-          if (data.type === "chat") mpLog("Rival: " + String(data.value || ""));
-          if (data.type === "score") {
-            mpOppScore = Number(data.value) || 0;
-            syncHud();
-          }
-          if (data.type === "start") runMatch(false);
-        });
-      }
-
-      window.mpToggleDrawer = function () {
-        const d = document.getElementById("mp-drawer");
-        if (!d) return;
-        d.style.display = d.style.display === "block" ? "none" : "block";
-      };
-
-      window.mpCreate = function () {
-        if (typeof window.Peer === "undefined") {
-          mpLog("⚠️ PeerJS loading... wait 1s and tap again.");
-          return;
-        }
-        if (peer) peer.destroy();
-        const code = String(Math.floor(100000 + Math.random() * 900000));
-        peer = new window.Peer("skystrike360-" + code);
-        peer.on("open", () => {
-          mpSetStatus("Code: " + code);
-          mpLog("🔑 Room Code: " + code);
-        });
-        peer.on("connection", (dc) => {
-          conn = dc;
-          bindConn(conn);
-        });
-        peer.on("call", async (incoming) => {
-          call = incoming;
-          try {
-            incoming.answer(await getMic());
-          } catch (e) {
-            incoming.answer();
-          }
-          bindCall(incoming);
-        });
-      };
-
-      window.mpJoin = function () {
-        if (typeof window.Peer === "undefined") {
-          mpLog("⚠️ PeerJS loading... wait 1s and tap again.");
-          return;
-        }
-        const code = (document.getElementById("mp-code").value || "").trim();
-        if (!code) {
-          mpLog("⚠️ Enter room code.");
-          return;
-        }
-        if (peer) peer.destroy();
-        const hostId = "skystrike360-" + code;
-        peer = new window.Peer();
-        peer.on("open", async () => {
-          mpSetStatus("Joining " + code + "...");
-          conn = peer.connect(hostId);
-          bindConn(conn);
-          try {
-            const s = await getMic();
-            call = peer.call(hostId, s);
-            if (call) bindCall(call);
-          } catch (e) {}
-        });
-      };
-
-      window.mpToggleMic = async function () {
-        try {
-          const s = await getMic();
-          micOn = !micOn;
-          s.getAudioTracks().forEach((t) => { t.enabled = micOn; });
-          document.getElementById("mp-mic").textContent = micOn ? "🎙️ On" : "🎙️ Off";
-        } catch (e) {
-          mpLog("⚠️ Mic permission needed.");
-        }
-      };
-
-      window.mpSendChat = function () {
-        const inp = document.getElementById("mp-chat-inp");
-        const txt = (inp.value || "").trim();
-        if (!txt) return;
-        mpLog("Me: " + txt);
-        if (conn && conn.open) {
-          conn.send({ type: "chat", value: txt });
-        }
-        inp.value = "";
-      };
-
-      window.mpStartMatch = function () {
-        runMatch(true);
-      };
-
-      window.mpAddScore = function (pts) {
-        if (!mpActive) return;
-        mpMyScore += Number(pts) || 10;
-        syncHud();
-        if (conn && conn.open) {
-          conn.send({ type: "score", value: mpMyScore });
-        }
-      };
-
-      syncHud();
-      loop();
-    })();
-  </script>
-</body>
-</html>
+    updateUI();
+  })();
+</script>
+<!-- ==================== SKY STRIKE 2P MULTIPLAYER END ==================== -->
