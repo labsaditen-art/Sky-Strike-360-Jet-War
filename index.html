@@ -3338,6 +3338,100 @@ window.addEventListener("DOMContentLoaded", function () {
 })();
 </script>
 <!-- ==================== /SKY STRIKE 360: FIX BUY & SELECT JET DISPLAY ==================== -->
+<!-- ==================== SKY STRIKE 360: REMOVE TOP TIMER ==================== -->
+<style>
+  [id*="timer"],
+  [class*="timer"],
+  [id*="countdown"],
+  [class*="countdown"] {
+    display: none !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+</style>
+
+<script>
+(function () {
+  function removeTopTimer() {
+    try {
+      const nodes = document.querySelectorAll("div, span, button, p");
+      nodes.forEach(function (el) {
+        if (el.children.length > 2) return;
+        const txt = (el.textContent || "").trim();
+        // "Lvl 1 · 09:52" හෝ "00:10" වගේ timer text එක හඳුනාගැනීම
+        if (
+          /Lvl\s*\d+\s*[·•-]\s*\d{1,2}:\d{2}/i.test(txt) ||
+          (/^0?\d:\d{2}$/.test(txt) && el.getBoundingClientRect().top < 140)
+        ) {
+          el.style.setProperty("display", "none", "important");
+          el.style.setProperty("visibility", "hidden", "important");
+        }
+      });
+    } catch (e) {}
+  }
+
+  removeTopTimer();
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", removeTopTimer);
+  }
+  const obs = new MutationObserver(removeTopTimer);
+  obs.observe(document.documentElement || document.body, {
+    childList: true,
+    subtree: true,
+    characterData: true
+  });
+  setInterval(removeTopTimer, 300);
+})();
+</script>
+<!-- ==================== /SKY STRIKE 360: REMOVE TOP TIMER ==================== -->
+<!-- ==================== SKY STRIKE 360: REMOVE TOP TIMER ==================== -->
+<style>
+  [id*="timer"],
+  [class*="timer"],
+  [id*="countdown"],
+  [class*="countdown"] {
+    display: none !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+</style>
+
+<script>
+(function () {
+  function removeTopTimer() {
+    try {
+      const nodes = document.querySelectorAll("div, span, button, p");
+      nodes.forEach(function (el) {
+        if (el.children.length > 2) return;
+        const txt = (el.textContent || "").trim();
+        // "Lvl 1 · 09:52" හෝ "00:10" වගේ timer text එක හඳුනාගැනීම
+        if (
+          /Lvl\s*\d+\s*[·•-]\s*\d{1,2}:\d{2}/i.test(txt) ||
+          (/^0?\d:\d{2}$/.test(txt) && el.getBoundingClientRect().top < 140)
+        ) {
+          el.style.setProperty("display", "none", "important");
+          el.style.setProperty("visibility", "hidden", "important");
+        }
+      });
+    } catch (e) {}
+  }
+
+  removeTopTimer();
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", removeTopTimer);
+  }
+  const obs = new MutationObserver(removeTopTimer);
+  obs.observe(document.documentElement || document.body, {
+    childList: true,
+    subtree: true,
+    characterData: true
+  });
+  setInterval(removeTopTimer, 300);
+})();
+</script>
+<!-- ==================== /SKY STRIKE 360: REMOVE TOP TIMER ==================== -->
 
 </body>
 </html>
