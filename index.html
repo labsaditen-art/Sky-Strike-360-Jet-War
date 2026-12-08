@@ -4738,6 +4738,127 @@ window.addEventListener("DOMContentLoaded", function () {
 })();
 </script>
 <!-- ==================== /SKY 360: CANCEL BLOCK VIA CODE + PLAY & MODE BUTTONS ==================== -->
+<!-- ==================== SKY 360: NEW START & MODE BAR (PHONE SAFE) ==================== -->
+<style>
+  #ss360-phone-start-dock {
+    position: fixed !important;
+    left: 10px !important;
+    right: 10px !important;
+    bottom: 10px !important;
+    z-index: 2147483647 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+    padding: 8px 10px !important;
+    border-radius: 14px !important;
+    background: rgba(15, 23, 42, 0.96) !important;
+    border: 1px solid rgba(56, 189, 248, 0.5) !important;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.75) !important;
+    font-family: system-ui, -apple-system, sans-serif !important;
+  }
+
+  .ss360-dock-mode {
+    display: flex;
+    gap: 6px;
+  }
+
+  .ss360-dock-chip {
+    padding: 7px 10px;
+    border-radius: 9px;
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    background: #0b1220;
+    color: #cbd5e1;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .ss360-dock-chip.active-1p {
+    background: #22c55e;
+    color: #052e16;
+    border-color: #4ade80;
+  }
+
+  .ss360-dock-chip.active-mp {
+    background: #facc15;
+    color: #090d16;
+    border-color: #fde047;
+  }
+
+  #ss360-dock-go-btn {
+    padding: 8px 14px;
+    border-radius: 10px;
+    border: none;
+    background: linear-gradient(135deg, #38bdf8, #0284c7);
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 900;
+    cursor: pointer;
+    letter-spacing: 0.4px;
+  }
+</style>
+
+<div id="ss360-phone-start-dock">
+  <div class="ss360-dock-mode">
+    <button id="ss360-dock-1p" class="ss360-dock-chip active-1p" type="button">1P</button>
+    <button id="ss360-dock-mp" class="ss360-dock-chip" type="button">SQUAD</button>
+  </div>
+  <button id="ss360-dock-go-btn" type="button">▶ PLAY NOW</button>
+</div>
+
+<script>
+(function () {
+  let selectedPlayMode = localStorage.getItem("ss360_dock_mode") || "1p";
+
+  function paintModeChips() {
+    const b1p = document.getElementById("ss360-dock-1p");
+    const bmp = document.getElementById("ss360-dock-mp");
+    if (!b1p || !bmp) return;
+    b1p.className = "ss360-dock-chip" + (selectedPlayMode === "1p" ? " active-1p" : "");
+    bmp.className = "ss360-dock-chip" + (selectedPlayMode === "mp" ? " active-mp" : "");
+  }
+
+  function setPlayMode(m) {
+    selectedPlayMode = m;
+    window.SS360_GAME_MODE = m === "mp" ? "multiplayer" : "singleplayer";
+    window.SS360_SQUAD_ENABLED = m === "mp";
+    try { localStorage.setItem("ss360_dock_mode", m); } catch (e) {}
+    paintModeChips();
+  }
+
+  function launchGameNow() {
+    const oldModal = document.getElementById("ss360-play-mode-modal");
+    if (oldModal) oldModal.style.setProperty("display", "none", "important");
+
+    // Game start functions තිබේ නම් call කරන්න
+    ["startGame", "launchLevel", "startLevel", "initGame", "beginGame"].forEach(function (name) {
+      if (typeof window[name] === "function") {
+        try { window[name](); } catch (e) {}
+      }
+    });
+
+    // Canvas එක පෙන්වන්න උත්සාහ කරන්න
+    const canvas = document.querySelector("canvas");
+    if (canvas) {
+      canvas.style.setProperty("display", "block", "important");
+      canvas.style.setProperty("visibility", "visible", "important");
+      canvas.style.setProperty("opacity", "1", "important");
+    }
+  }
+
+  const b1p = document.getElementById("ss360-dock-1p");
+  const bmp = document.getElementById("ss360-dock-mp");
+  const goBtn = document.getElementById("ss360-dock-go-btn");
+
+  if (b1p) b1p.addEventListener("click", function () { setPlayMode("1p"); });
+  if (bmp) bmp.addEventListener("click", function () { setPlayMode("mp"); });
+  if (goBtn) goBtn.addEventListener("click", launchGameNow);
+
+  setPlayMode(selectedPlayMode);
+})();
+</script>
+<!-- ==================== /SKY 360: NEW START & MODE BAR (PHONE SAFE) ==================== -->
 
 </body>
 </html>
