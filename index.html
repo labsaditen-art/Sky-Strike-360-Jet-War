@@ -1887,6 +1887,528 @@ window.addEventListener("DOMContentLoaded", function () {
 });
 </script>
 <!-- ==================== /SMOOTH TOUCH & MOVEMENT FIX ==================== -->
+<!-- ==================== SKY STRIKE 360: PODIUM REWARDS (1ST, 2ND, 3RD) ==================== -->
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+  #ss360-party-btn {
+    position: fixed;
+    top: 10px;
+    left: 10px;
+    z-index: 99999;
+    padding: 7px 11px;
+    border-radius: 999px;
+    border: 1px solid #38bdf8;
+    background: rgba(15, 23, 42, 0.9);
+    color: #7dd3fc;
+    font-family: system-ui, sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    pointer-events: auto;
+  }
+  #ss360-party-box {
+    display: none;
+    position: fixed;
+    top: 46px;
+    left: 10px;
+    z-index: 99999;
+    width: 295px;
+    max-width: calc(100vw - 20px);
+    max-height: 78vh;
+    overflow-y: auto;
+    background: rgba(15, 23, 42, 0.97);
+    color: #f8fafc;
+    border: 1px solid #38bdf8;
+    border-radius: 12px;
+    padding: 10px;
+    font-family: system-ui, sans-serif;
+    font-size: 12px;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.7);
+    pointer-events: auto;
+  }
+  .ss360-p-btn {
+    padding: 5px 9px;
+    border-radius: 7px;
+    border: none;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    color: #fff;
+    background: #0284c7;
+  }
+  .ss360-p-btn.green { background: #059669; }
+  .ss360-p-btn.gold { background: #d97706; }
+  .ss360-player-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 5px 7px;
+    margin-bottom: 4px;
+    border-radius: 7px;
+    background: #020617;
+    border: 1px solid #1e293b;
+    font-size: 11px;
+  }
+  #ss360-reward-banner {
+    margin-top: 6px;
+    padding: 7px;
+    border-radius: 8px;
+    background: #06283d;
+    border: 1px solid #38bdf8;
+    color: #e0f2fe;
+    font-size: 11px;
+    display: none;
+  }
+</style>
+
+<button id="ss360-party-btn" type="button" onclick="ss360ToggleParty()">🏆 Squad Match</button>
+
+<div id="ss360-party-box">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+    <b>🏆 Squad Match (1st / 2nd / 3rd)</b>
+    <button type="button" onclick="ss360CloseParty()" style="padding:2px 7px;border-radius:6px;border:none;background:#334155;color:#fff;font-size:10px;cursor:pointer;">Play ▶</button>
+  </div>
+
+  <div id="ss360-p-status" style="font-size:11px;color:#94a3b8;margin-bottom:7px;">Status: Solo / Ready</div>
+
+  <div style="display:flex;gap:6px;align-items:center;margin-bottom:7px;">
+    <button type="button" class="ss360-p-btn green" onclick="ss360CreateSquad()">Create Room</button>
+    <span>Code: <b id="ss360-p-code" style="color:#fde047;font-size:13px;">----</b></span>
+  </div>
+
+  <div style="display:flex;gap:6px;margin-bottom:8px;">
+    <input id="ss360-p-name" type="text" maxlength="12" placeholder="Your Name"
+      style="width:82px;padding:5px 6px;border-radius:6px;border:1px solid #334155;background:#0f172a;color:#fff;font-size:11px;">
+    <input id="ss360-p-join-code" type="text" maxlength="6" placeholder="Room Code"
+      style="flex:1;padding:5px 6px;border-radius:6px;border:1px solid #334155;background:#0f172a;color:#fff;font-size:11px;">
+    <button type="button" class="ss360-p-btn" onclick="ss360JoinSquad()">Join</button>
+  </div>
+
+  <div style="display:flex;gap:6px;margin-bottom:8px;">
+    <button type="button" class="ss360-p-btn" style="flex:1;" onclick="ss360AddMatchScore(10)">+10 Score</button>
+    <button type="button" class="ss360-p-btn gold" style="flex:1;" onclick="ss360FinishMatch()">🏆 Finish & Prize</button>
+  </div>
+
+  <div style="font-weight:700;color:#38bdf8;margin-bottom:4px;font-size:11px;">Leaderboard:</div>
+  <div id="ss360-p-board"></div>
+  <div id="ss360-reward-banner"></div>
+</div>
+
+<script>
+window.addEventListener("DOMContentLoaded", function () {
+  try {
+    const PREFIX = "skystrike360-squad-";
+    const SHOP_KEY = "skystrike360_original_addon_v1";
+    const TOTAL_JETS = 500;
+    const TOTAL_MAPS = 1000;
+
+    let peer = null;
+    let isHost = false;
+    let hostConn = null;
+    let clientConns = [];
+    let myId = "p_" + Math.random().toString(36).slice(2, 7);
+    let myName = "Player";
+    let myScore = 0;
+    let myNormX = 0.5;
+    let myNormY = 0.75;
+    let players = {};
+
+    function setPStatus(msg, col) {
+      const el = document.getElementById("ss360-p-status");
+      if (el) {
+        el.textContent = "Status: " + msg;
+        if (col) el.style.color = col;
+      }
+    }
+
+    function readShopData() {
+      let d = {
+        coins: 0,
+        unlockedJets: [],
+        selectedJet: null,
+        unlockedMaps: [],
+        selectedMap: null
+      };
+      try {
+        const raw = JSON.parse(localStorage.getItem(SHOP_KEY) || "null");
+        if (raw && typeof raw === "object") d = Object.assign(d, raw);
+      } catch (e) {}
+      if (!Array.isArray(d.unlockedJets)) d.unlockedJets = [];
+      if (!Array.isArray(d.unlockedMaps)) d.unlockedMaps = [];
+      return d;
+    }
+
+    function writeShopData(d) {
+      try { localStorage.setItem(SHOP_KEY, JSON.stringify(d)); } catch (e) {}
+      if (typeof window.ss360Render === "function") {
+        try { window.ss360Render(); } catch (e) {}
+      }
+    }
+
+    function pickLockedItem(unlockedArr, maxNum, preferHigh) {
+      const candidates = [];
+      for (let i = 1; i <= maxNum; i++) {
+        if (!unlockedArr.includes(i)) candidates.push(i);
+      }
+      if (candidates.length === 0) return null;
+      if (preferHigh) {
+        const topSlice = candidates.slice(Math.max(0, candidates.length - 50));
+        return topSlice[Math.floor(Math.random() * topSlice.length)];
+      }
+      return candidates[Math.floor(Math.random() * candidates.length)];
+    }
+
+    function applySuperUpdateTier(tier) {
+      document.body.dataset.superTier = String(tier);
+      const cv = document.querySelector("canvas");
+      if (tier === 1) {
+        if (cv) cv.style.boxShadow = "0 0 24px rgba(250, 204, 21, 0.85)";
+        return "⚡ ULTRA OVERDRIVE UPDATE (2x Speed & Mega Aura)";
+      } else if (tier === 2) {
+        if (cv) cv.style.boxShadow = "0 0 16px rgba(56, 189, 248, 0.7)";
+        return "🛡️ TACTICAL BOOST UPDATE (Shield & Rapid Boost)";
+      } else if (tier === 3) {
+        if (cv) cv.style.boxShadow = "0 0 10px rgba(52, 211, 153, 0.55)";
+        return "✨ MINI THRUSTER UPDATE (+Agility)";
+      }
+      return "Standard";
+    }
+
+    function grantPlacementReward(rank) {
+      const d = readShopData();
+      const notes = [];
+
+      if (rank === 1) {
+        d.coins = (Number(d.coins) || 0) + 250;
+        notes.push("+250 Coins");
+
+        const superJet = pickLockedItem(d.unlockedJets, TOTAL_JETS, true);
+        if (superJet) {
+          d.unlockedJets.push(superJet);
+          d.selectedJet = superJet;
+          notes.push("🚀 Super Jet Pack #" + superJet + " Unlocked & Equipped!");
+        }
+
+        const superMap = pickLockedItem(d.unlockedMaps, TOTAL_MAPS, true);
+        if (superMap) {
+          d.unlockedMaps.push(superMap);
+          d.selectedMap = superMap;
+          notes.push("🗺️ Super Map #" + superMap + " Unlocked & Equipped!");
+        }
+
+        notes.push(applySuperUpdateTier(1));
+      } else if (rank === 2) {
+        d.coins = (Number(d.coins) || 0) + 120;
+        notes.push("+120 Coins");
+
+        const jet2 = pickLockedItem(d.unlockedJets, TOTAL_JETS, false);
+        if (jet2) {
+          d.unlockedJets.push(jet2);
+          d.selectedJet = jet2;
+          notes.push("🚀 New Jet Pack #" + jet2 + " Unlocked!");
+        } else {
+          const map2 = pickLockedItem(d.unlockedMaps, TOTAL_MAPS, false);
+          if (map2) {
+            d.unlockedMaps.push(map2);
+            d.selectedMap = map2;
+            notes.push("🗺️ New Map #" + map2 + " Unlocked!");
+          }
+        }
+        notes.push(applySuperUpdateTier(2));
+      } else if (rank === 3) {
+        d.coins = (Number(d.coins) || 0) + 60;
+        notes.push("+60 Coins");
+        notes.push(applySuperUpdateTier(3));
+      } else {
+        d.coins = (Number(d.coins) || 0) + 20;
+        notes.push("+20 Coins (Participation)");
+      }
+
+      writeShopData(d);
+      return notes;
+    }
+
+    function showRewardBanner(htmlText) {
+      const b = document.getElementById("ss360-reward-banner");
+      if (!b) return;
+      b.style.display = "block";
+      b.innerHTML = htmlText;
+    }
+
+    function ensureMe() {
+      const nameInput = document.getElementById("ss360-p-name");
+      if (nameInput && nameInput.value.trim()) {
+        myName = nameInput.value.trim();
+      }
+      players[myId] = {
+        id: myId,
+        name: myName + " (You)",
+        score: myScore,
+        x: myNormX,
+        y: myNormY,
+        color: document.body.dataset.jetColor || "#38bdf8"
+      };
+    }
+
+    function broadcastState() {
+      ensureMe();
+      const payload = { type: "squad_sync", players: players };
+      if (isHost) {
+        clientConns.forEach(function (c) {
+          if (c && c.open) {
+            try { c.send(payload); } catch (e) {}
+          }
+        });
+      } else if (hostConn && hostConn.open) {
+        try {
+          hostConn.send({ type: "player_update", player: players[myId] });
+        } catch (e) {}
+      }
+      renderBoard();
+    }
+
+    function renderBoard() {
+      const board = document.getElementById("ss360-p-board");
+      if (!board) return;
+      const arr = Object.values(players).sort(function (a, b) {
+        return (b.score || 0) - (a.score || 0);
+      });
+      if (arr.length === 0) {
+        board.innerHTML = "<div style='color:#94a3b8;font-size:11px;'>No players yet.</div>";
+        return;
+      }
+      board.innerHTML = arr.map(function (p, idx) {
+        const medal = idx === 0 ? "🥇 " : (idx === 1 ? "🥈 " : (idx === 2 ? "🥉 " : "#" + (idx + 1) + " "));
+        return "<div class='ss360-player-row'>" +
+          "<span>" + medal + "<b style='color:" + (p.color || "#38bdf8") + "'>" + escapeHtml(p.name) + "</b></span>" +
+          "<b>Score: " + (p.score || 0) + "</b>" +
+        "</div>";
+      }).join("");
+    }
+
+    function escapeHtml(s) {
+      return String(s || "").replace(/[&<>"']/g, function (m) {
+        return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" })[m];
+      });
+    }
+
+    function handleIncoming(msg) {
+      if (!msg || typeof msg !== "object") return;
+      if (msg.type === "player_update" && msg.player && msg.player.id) {
+        players[msg.player.id] = msg.player;
+        if (isHost) broadcastState();
+        else renderBoard();
+      } else if (msg.type === "squad_sync" && msg.players) {
+        Object.keys(msg.players).forEach(function (k) {
+          if (k !== myId) players[k] = msg.players[k];
+        });
+        renderBoard();
+      } else if (msg.type === "match_podium" && Array.isArray(msg.ranking)) {
+        const posIndex = msg.ranking.findIndex(function (item) { return item.id === myId; });
+        const rank = posIndex >= 0 ? posIndex + 1 : 4;
+        const rewards = grantPlacementReward(rank);
+        const topName = (msg.ranking[0] && msg.ranking[0].name) || "Winner";
+        const badge = rank === 1 ? "🥇 1st Place!" : (rank === 2 ? "🥈 2nd Place!" : (rank === 3 ? "🥉 3rd Place!" : "#" + rank + " Place"));
+
+        showRewardBanner(
+          "<b>" + badge + "</b> (1st: " + escapeHtml(topName) + ")<br>" +
+          rewards.map(function (r) { return "• " + escapeHtml(r); }).join("<br>")
+        );
+
+        myScore = 0;
+        ensureMe();
+        renderBoard();
+      }
+    }
+
+    window.ss360CreateSquad = function () {
+      if (typeof Peer === "undefined") {
+        setPStatus("Network loading, retry...", "#fbbf24");
+        return;
+      }
+      if (peer) { try { peer.destroy(); } catch (e) {} }
+      isHost = true;
+      clientConns = [];
+      players = {};
+      ensureMe();
+
+      const code = String(Math.floor(1000 + Math.random() * 9000));
+      document.getElementById("ss360-p-code").textContent = code;
+      setPStatus("Hosting Room " + code + "...", "#38bdf8");
+
+      peer = new Peer(PREFIX + code);
+      peer.on("open", function () {
+        setPStatus("Room " + code + " Ready (Friends can join)", "#34d399");
+        renderBoard();
+      });
+      peer.on("connection", function (conn) {
+        clientConns.push(conn);
+        conn.on("open", function () {
+          setPStatus("Squad Size: " + (clientConns.length + 1), "#34d399");
+          broadcastState();
+        });
+        conn.on("data", function (data) {
+          handleIncoming(data);
+        });
+        conn.on("close", function () {
+          clientConns = clientConns.filter(function (x) { return x !== conn; });
+          renderBoard();
+        });
+      });
+      peer.on("error", function () {
+        setPStatus("Room error, try Create again", "#f87171");
+      });
+    };
+
+    window.ss360JoinSquad = function () {
+      if (typeof Peer === "undefined") {
+        setPStatus("Network loading, retry...", "#fbbf24");
+        return;
+      }
+      const code = ((document.getElementById("ss360-p-join-code") || {}).value || "").trim();
+      if (!code) return;
+      if (peer) { try { peer.destroy(); } catch (e) {} }
+      isHost = false;
+      players = {};
+      ensureMe();
+
+      setPStatus("Joining " + code + "...", "#fbbf24");
+      peer = new Peer();
+      peer.on("open", function () {
+        hostConn = peer.connect(PREFIX + code, { reliable: false });
+        hostConn.on("open", function () {
+          setPStatus("Connected to Room " + code + " 🟢", "#34d399");
+          broadcastState();
+        });
+        hostConn.on("data", function (data) {
+          handleIncoming(data);
+        });
+        hostConn.on("close", function () {
+          setPStatus("Disconnected from Room", "#f87171");
+        });
+      });
+      peer.on("error", function () {
+        setPStatus("Room not found (" + code + ")", "#f87171");
+      });
+    };
+
+    window.ss360AddMatchScore = function (pts) {
+      myScore += Number(pts) || 10;
+      ensureMe();
+      broadcastState();
+    };
+
+    window.ss360FinishMatch = function () {
+      ensureMe();
+      const sorted = Object.values(players).sort(function (a, b) {
+        return (b.score || 0) - (a.score || 0);
+      });
+      if (sorted.length === 0) return;
+
+      const msg = {
+        type: "match_podium",
+        ranking: sorted.map(function (p) {
+          return { id: p.id, name: p.name, score: p.score || 0 };
+        })
+      };
+
+      if (isHost) {
+        clientConns.forEach(function (c) {
+          if (c && c.open) {
+            try { c.send(msg); } catch (e) {}
+          }
+        });
+      } else if (hostConn && hostConn.open) {
+        try { hostConn.send(msg); } catch (e) {}
+      }
+
+      handleIncoming(msg);
+    };
+
+    window.ss360ToggleParty = function () {
+      const box = document.getElementById("ss360-party-box");
+      if (!box) return;
+      const open = box.style.display === "block";
+      box.style.display = open ? "none" : "block";
+      if (!open) {
+        ensureMe();
+        renderBoard();
+      }
+    };
+
+    window.ss360CloseParty = function () {
+      const box = document.getElementById("ss360-party-box");
+      if (box) box.style.display = "none";
+    };
+
+    function trackPos(cx, cy) {
+      const cv = document.querySelector("canvas");
+      if (!cv) return;
+      const r = cv.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) {
+        myNormX = Math.max(0, Math.min(1, (cx - r.left) / r.width));
+        myNormY = Math.max(0, Math.min(1, (cy - r.top) / r.height));
+      }
+    }
+
+    window.addEventListener("touchmove", function (e) {
+      if (e.touches && e.touches[0]) trackPos(e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive: true });
+
+    window.addEventListener("mousemove", function (e) {
+      trackPos(e.clientX, e.clientY);
+    }, { passive: true });
+
+    setInterval(function () {
+      if (isHost && clientConns.length > 0) {
+        broadcastState();
+      } else if (!isHost && hostConn && hostConn.open) {
+        ensureMe();
+        try {
+          hostConn.send({ type: "player_update", player: players[myId] });
+        } catch (e) {}
+      }
+    }, 80);
+
+    function renderSquadJets() {
+      try {
+        const cv = document.querySelector("canvas");
+        if (cv) {
+          const ctx = cv.getContext("2d");
+          if (ctx) {
+            Object.values(players).forEach(function (p) {
+              if (!p || p.id === myId) return;
+              const px = (p.x || 0.5) * cv.width;
+              const py = (p.y || 0.5) * cv.height;
+              ctx.save();
+              ctx.translate(px, py);
+              ctx.fillStyle = p.color || "#34d399";
+              ctx.beginPath();
+              ctx.moveTo(0, -16);
+              ctx.lineTo(12, 12);
+              ctx.lineTo(0, 7);
+              ctx.lineTo(-12, 12);
+              ctx.closePath();
+              ctx.fill();
+              ctx.font = "bold 10px system-ui, sans-serif";
+              ctx.fillStyle = "#ffffff";
+              ctx.textAlign = "center";
+              ctx.fillText(p.name || "Friend", 0, -20);
+              ctx.restore();
+            });
+          }
+        }
+      } catch (e) {}
+      requestAnimationFrame(renderSquadJets);
+    }
+    requestAnimationFrame(renderSquadJets);
+
+    ensureMe();
+    renderBoard();
+  } catch (e) {}
+});
+</script>
+<!-- ==================== /SKY STRIKE 360: PODIUM REWARDS (1ST, 2ND, 3RD) ==================== -->
 
 </body>
 </html>
