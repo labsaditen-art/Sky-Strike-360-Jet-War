@@ -3050,6 +3050,229 @@ window.addEventListener("DOMContentLoaded", function () {
 });
 </script>
 <!-- ==================== /SKY STRIKE 360: FOLLOW-SHIP JET PACK VISUAL ==================== -->
+<!-- ==================== SKY STRIKE 360: SHOP SYNC + JET STUDIO ==================== -->
+<style>
+  #ss360-studio-btn {
+    position: fixed;
+    bottom: 14px;
+    right: 12px;
+    z-index: 99998;
+    padding: 7px 12px;
+    border-radius: 999px;
+    border: 1px solid #38bdf8;
+    background: rgba(15, 23, 42, 0.92);
+    color: #e0f2fe;
+    font-family: system-ui, sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+  }
+
+  #ss360-studio-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 100000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: rgba(2, 6, 23, 0.78);
+    padding: 16px;
+    font-family: system-ui, sans-serif;
+  }
+
+  #ss360-studio-box {
+    width: 100%;
+    max-width: 340px;
+    border-radius: 16px;
+    border: 1px solid #38bdf8;
+    background: #0f172a;
+    color: #f8fafc;
+    padding: 14px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.75);
+  }
+
+  .ss360-studio-row {
+    margin-top: 10px;
+  }
+
+  .ss360-studio-label {
+    font-size: 11px;
+    color: #94a3b8;
+    margin-bottom: 6px;
+    font-weight: 700;
+  }
+
+  .ss360-chip-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .ss360-chip {
+    padding: 5px 9px;
+    border-radius: 8px;
+    border: 1px solid #334155;
+    background: #1e293b;
+    color: #f8fafc;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .ss360-chip.active {
+    border-color: #facc15;
+    background: #334155;
+    color: #fde047;
+  }
+</style>
+
+<button type="button" id="ss360-studio-btn">🎨 Jet Studio</button>
+
+<div id="ss360-studio-modal">
+  <div id="ss360-studio-box">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <strong style="font-size:13px;color:#38bdf8;">🎨 Jet Studio · පාට සහ බලය</strong>
+      <button type="button" id="ss360-studio-close" class="ss360-chip">Close</button>
+    </div>
+
+    <div class="ss360-studio-row">
+      <div class="ss360-studio-label">Jet Color / පාට තෝරන්න</div>
+      <div class="ss360-chip-wrap" id="ss360-color-chips">
+        <button type="button" class="ss360-chip" data-color="#38bdf8">Cyan · නිල්</button>
+        <button type="button" class="ss360-chip" data-color="#f97316">Flame · තැඹිලි</button>
+        <button type="button" class="ss360-chip" data-color="#a855f7">Neon · දම්</button>
+        <button type="button" class="ss360-chip" data-color="#22c55e">Emerald · කොළ</button>
+        <button type="button" class="ss360-chip" data-color="#ef4444">Crimson · රතු</button>
+        <button type="button" class="ss360-chip" data-color="#facc15">Gold · රන්</button>
+      </div>
+    </div>
+
+    <div class="ss360-studio-row">
+      <div class="ss360-studio-label">Power / Boost Mode · බලය වෙනස් කරන්න</div>
+      <div class="ss360-chip-wrap" id="ss360-power-chips">
+        <button type="button" class="ss360-chip" data-power="Balanced · සමබර">Balanced</button>
+        <button type="button" class="ss360-chip" data-power="Overdrive · අධි වේගය">Overdrive</button>
+        <button type="button" class="ss360-chip" data-power="Plasma Surge · ප්ලාස්මා බලය">Plasma Surge</button>
+        <button type="button" class="ss360-chip" data-power="Coin Magnet · කොයින් බලය">Coin Magnet</button>
+      </div>
+    </div>
+
+    <div style="margin-top:12px;text-align:right;">
+      <button type="button" id="ss360-studio-save" class="ss360-chip active">✅ Apply & Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+window.addEventListener("DOMContentLoaded", function () {
+  try {
+    const STUDIO_KEY = "skystrike360_jet_studio_v1";
+    const SHOP_KEY = "skystrike360_original_addon_v1";
+
+    let studioState = {
+      color: "#38bdf8",
+      power: "Balanced · සමබර"
+    };
+
+    try {
+      const saved = JSON.parse(localStorage.getItem(STUDIO_KEY) || "null");
+      if (saved && typeof saved === "object") {
+        studioState = Object.assign(studioState, saved);
+      }
+    } catch (e) {}
+
+    const openBtn = document.getElementById("ss360-studio-btn");
+    const modal = document.getElementById("ss360-studio-modal");
+    const closeBtn = document.getElementById("ss360-studio-close");
+    const saveBtn = document.getElementById("ss360-studio-save");
+
+    function refreshStudioChips() {
+      document.querySelectorAll("#ss360-color-chips .ss360-chip").forEach(function (btn) {
+        btn.classList.toggle("active", btn.getAttribute("data-color") === studioState.color);
+      });
+      document.querySelectorAll("#ss360-power-chips .ss360-chip").forEach(function (btn) {
+        btn.classList.toggle("active", btn.getAttribute("data-power") === studioState.power);
+      });
+    }
+
+    function applyStudioToUI() {
+      document.body.dataset.studioColor = studioState.color;
+      document.body.dataset.studioPower = studioState.power;
+
+      if (openBtn) {
+        openBtn.style.borderColor = studioState.color;
+        openBtn.style.color = studioState.color;
+      }
+
+      const card = document.getElementById("ss360-jet-visual-card");
+      if (card) {
+        card.style.borderColor = studioState.color;
+        card.style.boxShadow = "0 0 18px " + studioState.color + "66";
+        let powerTag = document.getElementById("ss360-studio-power-tag");
+        if (!powerTag) {
+          powerTag = document.createElement("div");
+          powerTag.id = "ss360-studio-power-tag";
+          powerTag.style.cssText = "font-size:10px;opacity:0.9;margin-top:1px;";
+          const textWrap = card.querySelector("div");
+          if (textWrap) textWrap.appendChild(powerTag);
+        }
+        powerTag.textContent = "⚡ " + studioState.power;
+        powerTag.style.color = studioState.color;
+      }
+    }
+
+    if (openBtn && modal) {
+      openBtn.addEventListener("click", function () {
+        refreshStudioChips();
+        modal.style.display = "flex";
+      });
+    }
+
+    if (closeBtn && modal) {
+      closeBtn.addEventListener("click", function () {
+        modal.style.display = "none";
+      });
+    }
+
+    document.querySelectorAll("#ss360-color-chips .ss360-chip").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        studioState.color = btn.getAttribute("data-color") || "#38bdf8";
+        refreshStudioChips();
+      });
+    });
+
+    document.querySelectorAll("#ss360-power-chips .ss360-chip").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        studioState.power = btn.getAttribute("data-power") || "Balanced · සමබර";
+        refreshStudioChips();
+      });
+    });
+
+    if (saveBtn && modal) {
+      saveBtn.addEventListener("click", function () {
+        try { localStorage.setItem(STUDIO_KEY, JSON.stringify(studioState)); } catch (e) {}
+        applyStudioToUI();
+        modal.style.display = "none";
+      });
+    }
+
+    // කලින් තිබුණු shop එකත් එක්ක coins sync තියාගැනීම
+    setInterval(function () {
+      applyStudioToUI();
+      try {
+        const raw = JSON.parse(localStorage.getItem(SHOP_KEY) || "null");
+        if (raw && typeof raw.coins === "number" && typeof window.ss360Render === "function") {
+          window.ss360Render();
+        }
+      } catch (e) {}
+    }, 1000);
+
+    applyStudioToUI();
+  } catch (e) {}
+});
+</script>
+<!-- ==================== /SKY STRIKE 360: SHOP SYNC + JET STUDIO ==================== -->
 
 </body>
 </html>
