@@ -3517,6 +3517,64 @@ window.addEventListener("DOMContentLoaded", function () {
 })();
 </script>
 <!-- ==================== /SKY STRIKE 360: ALLOW SWITCHING TO NEW JET ==================== -->
+<!-- ==================== SKY STRIKE 360: HIDE NEW SHOP VIA SCRIPT ==================== -->
+<script>
+(function () {
+  function hideAddedShop() {
+    try {
+      // 1. ID හෝ class වලින් අලුත් elements සඟවන්න
+      const selectors = [
+        "#ss360-open-shop-btn",
+        "#ss360-shop-modal",
+        "#ss360-native-panel",
+        "#ss360-clean-selected-jet",
+        "#ss360-jet-visual-card",
+        "[id*='ss360-']",
+        "[class*='ss360-']"
+      ];
+
+      selectors.forEach(function (sel) {
+        document.querySelectorAll(sel).forEach(function (el) {
+          el.style.setProperty("display", "none", "important");
+          el.style.setProperty("visibility", "hidden", "important");
+          el.style.setProperty("pointer-events", "none", "important");
+        });
+      });
+
+      // 2. "Jet Pack #..." හෝ "Sky Falcon #..." වගේ අලුත් list rows / boxes සඟවන්න
+      document.querySelectorAll("div, button, span").forEach(function (el) {
+        if (el.children.length > 4) return;
+        const txt = (el.textContent || "").trim();
+        if (
+          /Jet\s*Pack\s*#\d+/i.test(txt) ||
+          /Sky\s*Falcon\s*#\d+/i.test(txt) ||
+          /Solar\s*Flare\s*#\d+/i.test(txt) ||
+          /Shadow\s*Phantom\s*#\d+/i.test(txt) ||
+          /Search\s*number\s*\(e\.g\./i.test(txt)
+        ) {
+          const box = el.closest("div");
+          if (box && box !== document.body && box.textContent.length < 300) {
+            box.style.setProperty("display", "none", "important");
+            box.style.setProperty("visibility", "hidden", "important");
+          }
+        }
+      });
+    } catch (e) {}
+  }
+
+  hideAddedShop();
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", hideAddedShop);
+  }
+  const observer = new MutationObserver(hideAddedShop);
+  observer.observe(document.documentElement || document.body, {
+    childList: true,
+    subtree: true
+  });
+  setInterval(hideAddedShop, 400);
+})();
+</script>
+<!-- ==================== /SKY STRIKE 360: HIDE NEW SHOP VIA SCRIPT ==================== -->
 
 </body>
 </html>
