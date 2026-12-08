@@ -2992,6 +2992,64 @@ window.addEventListener("DOMContentLoaded", function () {
 });
 </script>
 <!-- ==================== /SKY STRIKE 360: IN-PLACE JET CARD TRANSFORMER (NO DELETE) ==================== -->
+<!-- ==================== SKY STRIKE 360: FOLLOW-SHIP JET PACK VISUAL ==================== -->
+<script>
+window.addEventListener("DOMContentLoaded", function () {
+  try {
+    const SHOP_KEY = "skystrike360_original_addon_v1";
+
+    const overlay = document.createElement("div");
+    overlay.id = "ss360-follow-jet-fx";
+    overlay.style.cssText =
+      "position:fixed;left:50%;top:72%;width:86px;height:86px;margin-left:-43px;margin-top:-43px;" +
+      "border-radius:50%;border:2px dashed #facc15;box-shadow:0 0 22px rgba(250,204,21,0.65);" +
+      "pointer-events:none;z-index:99995;display:none;transition:transform 0.04s linear;";
+    document.body.appendChild(overlay);
+
+    let fxX = window.innerWidth * 0.5;
+    let fxY = window.innerHeight * 0.72;
+
+    function moveFx(x, y) {
+      if (typeof x !== "number" || typeof y !== "number") return;
+      fxX = x;
+      fxY = y;
+      overlay.style.left = fxX + "px";
+      overlay.style.top = fxY + "px";
+    }
+
+    window.addEventListener("touchmove", function (e) {
+      if (e.touches && e.touches[0]) moveFx(e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive: true });
+
+    window.addEventListener("touchstart", function (e) {
+      if (e.touches && e.touches[0]) moveFx(e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive: true });
+
+    window.addEventListener("mousemove", function (e) {
+      moveFx(e.clientX, e.clientY);
+    }, { passive: true });
+
+    setInterval(function () {
+      try {
+        const raw = JSON.parse(localStorage.getItem(SHOP_KEY) || "null");
+        const sel = raw && raw.selectedJet ? Number(raw.selectedJet) : null;
+        if (!sel) {
+          overlay.style.display = "none";
+          return;
+        }
+        const hue = (sel * 43) % 360;
+        const col = "hsl(" + hue + ", 90%, 58%)";
+        overlay.style.display = "block";
+        overlay.style.borderColor = col;
+        overlay.style.boxShadow = "0 0 24px " + col + ", inset 0 0 12px " + col;
+        const shapes = ["50%", "28% 72% 28% 72%", "18px", "65% 35% 65% 35%"];
+        overlay.style.borderRadius = shapes[sel % shapes.length];
+      } catch (e) {}
+    }, 500);
+  } catch (e) {}
+});
+</script>
+<!-- ==================== /SKY STRIKE 360: FOLLOW-SHIP JET PACK VISUAL ==================== -->
 
 </body>
 </html>
