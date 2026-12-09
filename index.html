@@ -53,7 +53,7 @@
             padding: 5px 9px;
             font-size: 12px;
             font-weight: 800;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.4);
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
         }
         .pill.timer {
             border-color: #f59e0b;
@@ -366,8 +366,8 @@
     <script>
         (function () {
             const MAX_LEVEL = 100;
-            const LEVEL_DURATION_SEC = 600; // 10 minutes (600 seconds)
-            const STORAGE_KEY = "jet_strike_supreme_v1";
+            const LEVEL_DURATION_SEC = 600;
+            const STORAGE_KEY = "jet_strike_supreme_v2";
 
             const canvas = document.getElementById("gameCanvas");
             const ctx = canvas.getContext("2d");
@@ -412,7 +412,6 @@
 
             loadSave();
 
-            // --- Audio System ---
             let audioCtx = null;
             function ensureAudio() {
                 if (save.muted) return null;
@@ -476,7 +475,6 @@
                 if (!save.muted) { ensureAudio(); sfxUpgrade(); }
             }
 
-            // --- Stats & Upgrade Formulas ---
             function powCost() { return save.powLv * 50; }
             function hpCost() { return save.hpLv * 50; }
             function rateCost() { return save.rateLv * 60; }
@@ -485,7 +483,6 @@
             function getMaxHp() { return 100 + (save.hpLv - 1) * 30; }
             function getFireInterval() { return Math.max(75, 180 - (save.rateLv - 1) * 12); }
 
-            // --- Game State ---
             let mode = "MENU";
             let activeLevel = save.selectedLevel;
             let timeRemaining = LEVEL_DURATION_SEC;
@@ -500,7 +497,7 @@
                 y: canvas.height - 115,
                 vx: 0,
                 tilt: 0,
-                r: 20,
+                r: 22,
                 hp: 100
             };
 
@@ -512,7 +509,7 @@
             let trails = [];
             let stars = [];
 
-            for (let i = 0; i < 60; i++) {
+            for (let i = 0; i < 65; i++) {
                 stars.push({
                     x: Math.random() * canvas.width,
                     y: Math.random() * canvas.height,
@@ -521,14 +518,14 @@
                 });
             }
 
-            const ENEMY_STYLES = [
-                { body: "#cbd5e1", wing: "#9f1239", trim: "#fb7185", flame: "#fb923c" },
-                { body: "#e2e8f0", wing: "#7c2d12", trim: "#f97316", flame: "#facc15" },
-                { body: "#cbd5e1", wing: "#581c87", trim: "#c084fc", flame: "#38bdf8" },
-                { body: "#94a3b8", wing: "#1e293b", trim: "#ef4444", flame: "#ff4500" }
+            // Military Fighter Liveries (realistic air superiority / interceptor / stealth schemes)
+            const ENEMY_LIVERIES = [
+                { hullDark: "#334155", hullLight: "#94a3b8", wingDark: "#7f1d1d", wingLight: "#dc2626", accent: "#f87171", canopy: "#38bdf8", flame: "#fb923c" },
+                { hullDark: "#27272a", hullLight: "#71717a", wingDark: "#7c2d12", wingLight: "#ea580c", accent: "#fbbf24", canopy: "#fb7185", flame: "#facc15" },
+                { hullDark: "#1e293b", hullLight: "#64748b", wingDark: "#312e81", wingLight: "#4f46e5", accent: "#38bdf8", canopy: "#a5f3fc", flame: "#38bdf8" },
+                { hullDark: "#18181b", hullLight: "#52525b", wingDark: "#14532d", wingLight: "#16a34a", accent: "#4ade80", canopy: "#fde047", flame: "#f97316" }
             ];
 
-            // --- Controls ---
             const keys = {};
             let dragging = false;
             let lastX = null;
@@ -564,9 +561,9 @@
             window.addEventListener("keyup", function (e) { keys[e.code] = false; });
 
             function clampJet() {
-                const pad = 28;
+                const pad = 32;
                 jet.x = Math.max(pad, Math.min(canvas.width - pad, jet.x));
-                jet.y = Math.max(90, Math.min(canvas.height - pad, jet.y));
+                jet.y = Math.max(95, Math.min(canvas.height - pad, jet.y));
             }
 
             function boom(x, y, col, n) {
@@ -578,38 +575,35 @@
             }
 
             function spawnEnemy() {
-                // Difficulty scales over time within the 10-min level + level number
                 const elapsedRatio = 1 - (timeRemaining / LEVEL_DURATION_SEC);
                 const hp = 25 + Math.floor((activeLevel - 1) * 4) + Math.floor(elapsedRatio * 35);
                 const vy = 2.2 + Math.min(3.5, activeLevel * 0.04) + (elapsedRatio * 1.2);
-                const style = ENEMY_STYLES[(activeLevel + Math.floor(elapsedRatio * 4)) % ENEMY_STYLES.length];
+                const livery = ENEMY_LIVERIES[(activeLevel + Math.floor(elapsedRatio * 4)) % ENEMY_LIVERIES.length];
 
                 enemies.push({
-                    x: 36 + Math.random() * Math.max(40, canvas.width - 72),
-                    y: -36,
+                    x: 38 + Math.random() * Math.max(40, canvas.width - 76),
+                    y: -42,
                     vx: (Math.random() - 0.5) * (1.8 + activeLevel * 0.025),
                     vy: vy,
-                    r: 20,
+                    r: 22,
                     hp: hp,
-                    style: style,
+                    livery: livery,
                     fireCooldown: 45 + Math.random() * 55
                 });
             }
 
             function spawnSupremeBoss() {
                 sfxBossWarn();
-                // Very tough Supreme Boss!
                 const maxHp = 2500 + (activeLevel - 1) * 800 + (save.powLv * 300);
                 boss = {
                     x: canvas.width / 2,
-                    y: -80,
-                    targetY: 135,
+                    y: -95,
+                    targetY: 140,
                     vx: 2.2 + Math.min(2.5, activeLevel * 0.03),
-                    r: 52,
+                    r: 56,
                     hp: maxHp,
                     maxHp: maxHp,
-                    attackTimer: 0,
-                    pattern: 0
+                    attackTimer: 0
                 };
                 document.getElementById("bossHpContainer").style.display = "block";
                 document.getElementById("hudTimerBox").className = "pill boss-alert";
@@ -621,18 +615,15 @@
                 lastShot = now;
                 const dmg = getBulletDmg();
 
-                // Center heavy cannon
-                bullets.push({ x: jet.x, y: jet.y - 28, vx: 0, vy: -14, dmg: dmg, col: "#fde047" });
+                bullets.push({ x: jet.x, y: jet.y - 32, vx: 0, vy: -14, dmg: dmg, col: "#fde047" });
 
-                // Side cannons unlock at Weapon Power Lv 2+
                 if (save.powLv >= 2) {
-                    bullets.push({ x: jet.x - 16, y: jet.y - 10, vx: -0.4, vy: -13.5, dmg: dmg * 0.65, col: "#38bdf8" });
-                    bullets.push({ x: jet.x + 16, y: jet.y - 10, vx: 0.4, vy: -13.5, dmg: dmg * 0.65, col: "#38bdf8" });
+                    bullets.push({ x: jet.x - 18, y: jet.y - 10, vx: -0.4, vy: -13.5, dmg: dmg * 0.65, col: "#38bdf8" });
+                    bullets.push({ x: jet.x + 18, y: jet.y - 10, vx: 0.4, vy: -13.5, dmg: dmg * 0.65, col: "#38bdf8" });
                 }
-                // Extra wing missiles at Weapon Power Lv 4+
                 if (save.powLv >= 4) {
-                    bullets.push({ x: jet.x - 24, y: jet.y, vx: -1.1, vy: -13, dmg: dmg * 0.5, col: "#4ade80" });
-                    bullets.push({ x: jet.x + 24, y: jet.y, vx: 1.1, vy: -13, dmg: dmg * 0.5, col: "#4ade80" });
+                    bullets.push({ x: jet.x - 28, y: jet.y, vx: -1.1, vy: -13, dmg: dmg * 0.5, col: "#4ade80" });
+                    bullets.push({ x: jet.x + 28, y: jet.y, vx: 1.1, vy: -13, dmg: dmg * 0.5, col: "#4ade80" });
                 }
                 sfxShot();
             }
@@ -710,7 +701,6 @@
                 if (mode !== "PLAYING") return;
                 const now = performance.now();
 
-                // 10-Minute Countdown Timer
                 if (!boss && timeRemaining > 0) {
                     if (now - lastSecondTick >= 1000) {
                         timeRemaining--;
@@ -721,7 +711,6 @@
                     }
                 }
 
-                // Jet Movement
                 const moveSpd = 7.2;
                 let kx = 0;
                 if (keys["ArrowLeft"] || keys["KeyA"]) kx -= moveSpd;
@@ -740,57 +729,51 @@
                 const targetTilt = Math.max(-1, Math.min(1, jet.vx / 14));
                 jet.tilt += (targetTilt - jet.tilt) * 0.22;
 
-                // Jet Trails
-                if (now - lastTrail > 35) {
+                if (now - lastTrail > 32) {
                     lastTrail = now;
-                    trails.push({ x: jet.x - 6, y: jet.y + 22, life: 0.65 });
-                    trails.push({ x: jet.x + 6, y: jet.y + 22, life: 0.65 });
+                    trails.push({ x: jet.x - 8, y: jet.y + 24, life: 0.7 });
+                    trails.push({ x: jet.x + 8, y: jet.y + 24, life: 0.7 });
                 }
                 for (let i = trails.length - 1; i >= 0; i--) {
-                    trails[i].y += 3.5;
+                    trails[i].y += 3.8;
                     trails[i].life -= 0.03;
                     if (trails[i].life <= 0) trails.splice(i, 1);
                 }
 
                 shoot(now);
 
-                // Spawn Enemy Jets (Slower spawn during Boss fight so player can focus, but still intense)
                 const spawnGap = boss ? 2600 : Math.max(420, 1100 - activeLevel * 6);
                 if (now - lastSpawn > spawnGap) {
                     spawnEnemy();
                     lastSpawn = now;
                 }
 
-                // Supreme Boss AI & Attacks
                 if (boss) {
                     if (boss.y < boss.targetY) {
                         boss.y += 1.5;
                     } else {
                         boss.x += boss.vx;
-                        if (boss.x < boss.r + 16 || boss.x > canvas.width - boss.r - 16) {
+                        if (boss.x < boss.r + 18 || boss.x > canvas.width - boss.r - 18) {
                             boss.vx *= -1;
                         }
 
                         boss.attackTimer++;
-                        // Pattern 1: Spread Shot
                         if (boss.attackTimer % 48 === 0) {
                             const baseAng = Math.atan2(jet.y - boss.y, jet.x - boss.x);
                             const spread = [-0.35, -0.18, 0, 0.18, 0.35];
                             for (let k = 0; k < spread.length; k++) {
                                 const a = baseAng + spread[k];
                                 const spd = 4.6 + Math.min(2.5, activeLevel * 0.02);
-                                enemyShots.push({ x: boss.x, y: boss.y + 30, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, dmg: 18, big: true });
+                                enemyShots.push({ x: boss.x, y: boss.y + 34, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, dmg: 18, big: true });
                             }
                         }
-                        // Pattern 2: Twin Wing Rapid Barrage
                         if (boss.attackTimer % 85 === 0) {
-                            enemyShots.push({ x: boss.x - 36, y: boss.y + 15, vx: 0, vy: 6.2, dmg: 15, big: false });
-                            enemyShots.push({ x: boss.x + 36, y: boss.y + 15, vx: 0, vy: 6.2, dmg: 15, big: false });
+                            enemyShots.push({ x: boss.x - 42, y: boss.y + 16, vx: 0, vy: 6.2, dmg: 15, big: false });
+                            enemyShots.push({ x: boss.x + 42, y: boss.y + 16, vx: 0, vy: 6.2, dmg: 15, big: false });
                         }
                     }
                 }
 
-                // Player Bullets Update
                 for (let i = bullets.length - 1; i >= 0; i--) {
                     const b = bullets[i];
                     b.x += b.vx;
@@ -801,7 +784,6 @@
                     }
 
                     let hit = false;
-                    // Hit Regular Enemies
                     for (let j = enemies.length - 1; j >= 0; j--) {
                         const en = enemies[j];
                         if (Math.hypot(b.x - en.x, b.y - en.y) < en.r + 6) {
@@ -810,7 +792,7 @@
                             boom(b.x, b.y, "#fde047", 3);
                             if (en.hp <= 0) {
                                 sfxBlast();
-                                boom(en.x, en.y, "#fb7185", 15);
+                                boom(en.x, en.y, "#fb7185", 16);
                                 coins.push({ x: en.x, y: en.y, vy: 2.3, val: 5 + Math.floor(activeLevel * 0.5) });
                                 enemies.splice(j, 1);
                             }
@@ -818,7 +800,6 @@
                         }
                     }
 
-                    // Hit Supreme Boss
                     if (!hit && boss && Math.hypot(b.x - boss.x, b.y - boss.y) < boss.r + 4) {
                         boss.hp -= b.dmg;
                         hit = true;
@@ -842,19 +823,18 @@
                     if (hit) bullets.splice(i, 1);
                 }
 
-                // Enemies Update
                 for (let i = enemies.length - 1; i >= 0; i--) {
                     const en = enemies[i];
                     en.x += en.vx;
                     en.y += en.vy;
-                    if (en.x < en.r + 12 || en.x > canvas.width - en.r - 12) en.vx *= -1;
+                    if (en.x < en.r + 14 || en.x > canvas.width - en.r - 14) en.vx *= -1;
 
                     en.fireCooldown--;
                     if (en.fireCooldown <= 0) {
                         en.fireCooldown = Math.max(55, 115 - Math.floor(activeLevel * 0.4));
                         const ang = Math.atan2(jet.y - en.y, jet.x - en.x);
                         const spd = 3.8 + Math.min(2.8, activeLevel * 0.02);
-                        enemyShots.push({ x: en.x, y: en.y + 18, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, dmg: 12, big: false });
+                        enemyShots.push({ x: en.x, y: en.y + 22, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, dmg: 12, big: false });
                     }
 
                     if (Math.hypot(jet.x - en.x, jet.y - en.y) < jet.r + en.r - 4) {
@@ -870,10 +850,9 @@
                         continue;
                     }
 
-                    if (en.y > canvas.height + 45) enemies.splice(i, 1);
+                    if (en.y > canvas.height + 50) enemies.splice(i, 1);
                 }
 
-                // Enemy Shots Update
                 for (let i = enemyShots.length - 1; i >= 0; i--) {
                     const s = enemyShots[i];
                     s.x += s.vx;
@@ -895,7 +874,6 @@
                     }
                 }
 
-                // Coins Pickup
                 for (let i = coins.length - 1; i >= 0; i--) {
                     const c = coins[i];
                     c.y += c.vy;
@@ -909,7 +887,6 @@
                     if (c.y > canvas.height + 20) coins.splice(i, 1);
                 }
 
-                // Particles
                 for (let i = particles.length - 1; i >= 0; i--) {
                     const p = particles[i];
                     p.x += p.vx;
@@ -921,243 +898,380 @@
                 updateHud();
             }
 
-            // --- Realistic Fighter Jet Drawing ---
+            // --- Realistic Air Superiority Fighter Jet (Player) ---
             function drawPlayerJet(x, y, tilt) {
                 ctx.save();
                 ctx.translate(x, y);
-                const bankX = 1 - Math.abs(tilt) * 0.24;
+                const bankX = 1 - Math.abs(tilt) * 0.25;
                 ctx.rotate(tilt * 0.14);
 
-                const flame = 13 + Math.sin(performance.now() * 0.04) * 4;
-                ctx.fillStyle = "#38bdf8";
-                ctx.beginPath();
-                ctx.moveTo(-8, 19);
-                ctx.lineTo(-5, 19 + flame);
-                ctx.lineTo(-2, 19);
-                ctx.moveTo(2, 19);
-                ctx.lineTo(5, 19 + flame);
-                ctx.lineTo(8, 19);
-                ctx.fill();
+                // Twin Afterburner Plumes (Outer orange shock + Inner cyan/white core)
+                const pulse = Math.sin(performance.now() * 0.045) * 4;
+                const len = 16 + pulse;
+                [-8, 8].forEach(function (nx) {
+                    ctx.fillStyle = "#0284c7";
+                    ctx.beginPath();
+                    ctx.moveTo(nx - 3.5, 22);
+                    ctx.lineTo(nx, 22 + len);
+                    ctx.lineTo(nx + 3.5, 22);
+                    ctx.closePath();
+                    ctx.fill();
+
+                    ctx.fillStyle = "#e0f2fe";
+                    ctx.beginPath();
+                    ctx.moveTo(nx - 1.6, 22);
+                    ctx.lineTo(nx, 22 + len * 0.6);
+                    ctx.lineTo(nx + 1.6, 22);
+                    ctx.closePath();
+                    ctx.fill();
+
+                    // Engine nozzle ring
+                    ctx.fillStyle = "#1e293b";
+                    ctx.fillRect(nx - 3.5, 19, 7, 3.5);
+                });
 
                 ctx.save();
                 ctx.scale(bankX, 1);
 
-                ctx.fillStyle = "#475569";
+                // Main Trapezoidal Fighter Wings with bevel gradient
+                const wingGrad = ctx.createLinearGradient(-34, -8, 34, 18);
+                wingGrad.addColorStop(0, "#475569");
+                wingGrad.addColorStop(0.5, "#94a3b8");
+                wingGrad.addColorStop(1, "#334155");
+
+                ctx.fillStyle = wingGrad;
                 ctx.beginPath();
-                ctx.moveTo(0, -10);
-                ctx.lineTo(-29, 11);
-                ctx.lineTo(-25, 16);
-                ctx.lineTo(-8, 13);
-                ctx.lineTo(8, 13);
-                ctx.lineTo(25, 16);
-                ctx.lineTo(29, 11);
+                ctx.moveTo(-7, -12);
+                ctx.lineTo(-34, 8);
+                ctx.lineTo(-32, 15);
+                ctx.lineTo(-14, 14);
+                ctx.lineTo(-9, 20);
+                ctx.lineTo(9, 20);
+                ctx.lineTo(14, 14);
+                ctx.lineTo(32, 15);
+                ctx.lineTo(34, 8);
+                ctx.lineTo(7, -12);
                 ctx.closePath();
                 ctx.fill();
 
-                ctx.strokeStyle = "#38bdf8";
-                ctx.lineWidth = 2;
+                // Wing panel seams & air-to-air wingtip rails
+                ctx.strokeStyle = "rgba(15, 23, 42, 0.55)";
+                ctx.lineWidth = 1.2;
                 ctx.beginPath();
-                ctx.moveTo(-9, 6);
-                ctx.lineTo(-23, 12);
-                ctx.moveTo(9, 6);
-                ctx.lineTo(23, 12);
+                ctx.moveTo(-12, 3);
+                ctx.lineTo(-29, 11);
+                ctx.moveTo(12, 3);
+                ctx.lineTo(29, 11);
                 ctx.stroke();
 
-                ctx.fillStyle = "#475569";
+                // Wingtip missile pylons
+                ctx.fillStyle = "#38bdf8";
+                ctx.fillRect(-35.5, 5, 2.2, 9);
+                ctx.fillRect(33.3, 5, 2.2, 9);
+
+                // Canted Twin Vertical Stabilizers
+                ctx.fillStyle = "#334155";
                 ctx.beginPath();
-                ctx.moveTo(-7, 9);
-                ctx.lineTo(-15, 22);
-                ctx.lineTo(-6, 20);
+                ctx.moveTo(-6, 8);
+                ctx.lineTo(-18, 23);
+                ctx.lineTo(-11, 24);
+                ctx.lineTo(-4, 17);
                 ctx.closePath();
                 ctx.fill();
+
                 ctx.beginPath();
-                ctx.moveTo(7, 9);
-                ctx.lineTo(15, 22);
-                ctx.lineTo(6, 20);
+                ctx.moveTo(6, 8);
+                ctx.lineTo(18, 23);
+                ctx.lineTo(11, 24);
+                ctx.lineTo(4, 17);
                 ctx.closePath();
                 ctx.fill();
 
                 ctx.restore();
 
-                ctx.fillStyle = "#e2e8f0";
+                // Sculpted Fuselage with 3D lighting
+                const bodyGrad = ctx.createLinearGradient(-9, 0, 9, 0);
+                bodyGrad.addColorStop(0, "#64748b");
+                bodyGrad.addColorStop(0.35, "#f1f5f9");
+                bodyGrad.addColorStop(0.7, "#cbd5e1");
+                bodyGrad.addColorStop(1, "#475569");
+
+                ctx.fillStyle = bodyGrad;
                 ctx.beginPath();
-                ctx.moveTo(0, -31);
-                ctx.lineTo(-5.5, -12);
-                ctx.lineTo(-7.5, 18);
-                ctx.lineTo(7.5, 18);
-                ctx.lineTo(5.5, -12);
+                ctx.moveTo(0, -35);
+                ctx.lineTo(-5.5, -18);
+                ctx.lineTo(-8.5, -4);
+                ctx.lineTo(-8, 19);
+                ctx.lineTo(8, 19);
+                ctx.lineTo(8.5, -4);
+                ctx.lineTo(5.5, -18);
                 ctx.closePath();
                 ctx.fill();
 
+                // Fuselage spine & panel line
+                ctx.strokeStyle = "rgba(30, 41, 59, 0.45)";
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(0, -24);
+                ctx.lineTo(0, 18);
+                ctx.moveTo(-7.5, 4);
+                ctx.lineTo(7.5, 4);
+                ctx.stroke();
+
+                // Dark Radome Nose Tip
                 ctx.fillStyle = "#0f172a";
                 ctx.beginPath();
-                ctx.moveTo(0, -31);
-                ctx.lineTo(-2.5, -23);
-                ctx.lineTo(2.5, -23);
+                ctx.moveTo(0, -35);
+                ctx.lineTo(-3.2, -26);
+                ctx.lineTo(3.2, -26);
                 ctx.closePath();
                 ctx.fill();
 
-                ctx.fillStyle = "#0284c7";
+                // Bubble Canopy + Gloss Reflection
+                const canopyGrad = ctx.createLinearGradient(0, -17, 0, -2);
+                canopyGrad.addColorStop(0, "#38bdf8");
+                canopyGrad.addColorStop(0.6, "#0369a1");
+                canopyGrad.addColorStop(1, "#082f49");
+
+                ctx.fillStyle = canopyGrad;
                 ctx.beginPath();
-                ctx.ellipse(0, -8, 3.2, 8.2, 0, 0, Math.PI * 2);
+                ctx.ellipse(0, -9.5, 3.4, 8.5, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = "rgba(255, 255, 255, 0.65)";
+                ctx.beginPath();
+                ctx.ellipse(-1.2, -12, 1.1, 4.2, -0.2, 0, Math.PI * 2);
                 ctx.fill();
 
                 ctx.restore();
             }
 
+            // --- Realistic Interceptor Fighter Jet (Enemy) ---
             function drawEnemyJet(en) {
+                const l = en.livery;
                 ctx.save();
                 ctx.translate(en.x, en.y);
                 const bank = Math.max(-0.5, Math.min(0.5, en.vx * 0.14));
                 ctx.rotate(bank);
 
-                const flame = 9 + Math.sin(performance.now() * 0.045) * 3;
-                ctx.fillStyle = en.style.flame;
+                // Exhaust flame
+                const flame = 11 + Math.sin(performance.now() * 0.045) * 3.5;
+                ctx.fillStyle = l.flame;
                 ctx.beginPath();
-                ctx.moveTo(-5, -18);
-                ctx.lineTo(-2.5, -18 - flame);
-                ctx.lineTo(0, -18);
-                ctx.moveTo(0, -18);
-                ctx.lineTo(2.5, -18 - flame);
-                ctx.lineTo(5, -18);
+                ctx.moveTo(-5.5, -20);
+                ctx.lineTo(-2.5, -20 - flame);
+                ctx.lineTo(0.5, -20);
+                ctx.moveTo(-0.5, -20);
+                ctx.lineTo(2.5, -20 - flame);
+                ctx.lineTo(5.5, -20);
                 ctx.fill();
 
-                ctx.fillStyle = en.style.wing;
+                // Swept Interceptor Wings
+                const wGrad = ctx.createLinearGradient(-30, -16, 30, 6);
+                wGrad.addColorStop(0, l.wingDark);
+                wGrad.addColorStop(0.5, l.wingLight);
+                wGrad.addColorStop(1, l.wingDark);
+
+                ctx.fillStyle = wGrad;
                 ctx.beginPath();
-                ctx.moveTo(0, 8);
-                ctx.lineTo(-25, -10);
-                ctx.lineTo(-21, -15);
-                ctx.lineTo(-7, -12);
-                ctx.lineTo(7, -12);
-                ctx.lineTo(21, -15);
-                ctx.lineTo(25, -10);
+                ctx.moveTo(-6, 10);
+                ctx.lineTo(-30, -10);
+                ctx.lineTo(-28, -16);
+                ctx.lineTo(-11, -13);
+                ctx.lineTo(11, -13);
+                ctx.lineTo(28, -16);
+                ctx.lineTo(30, -10);
+                ctx.lineTo(6, 10);
                 ctx.closePath();
                 ctx.fill();
 
-                ctx.strokeStyle = en.style.trim;
-                ctx.lineWidth = 1.8;
+                // Wing stripes
+                ctx.strokeStyle = l.accent;
+                ctx.lineWidth = 1.6;
                 ctx.beginPath();
-                ctx.moveTo(-8, -5);
-                ctx.lineTo(-19, -11);
-                ctx.moveTo(8, -5);
-                ctx.lineTo(19, -11);
+                ctx.moveTo(-9, -2);
+                ctx.lineTo(-24, -12);
+                ctx.moveTo(9, -2);
+                ctx.lineTo(24, -12);
                 ctx.stroke();
 
-                ctx.fillStyle = en.style.wing;
+                // Angled Tail Fins
+                ctx.fillStyle = l.wingDark;
                 ctx.beginPath();
-                ctx.moveTo(-6, -8);
-                ctx.lineTo(-13, -20);
-                ctx.lineTo(-5, -18);
-                ctx.closePath();
-                ctx.fill();
-                ctx.beginPath();
-                ctx.moveTo(6, -8);
-                ctx.lineTo(13, -20);
-                ctx.lineTo(5, -18);
+                ctx.moveTo(-5, -9);
+                ctx.lineTo(-15, -23);
+                ctx.lineTo(-9, -24);
+                ctx.lineTo(-3, -17);
                 ctx.closePath();
                 ctx.fill();
 
-                ctx.fillStyle = en.style.body;
                 ctx.beginPath();
-                ctx.moveTo(0, 27);
-                ctx.lineTo(-5, 10);
-                ctx.lineTo(-6.5, -17);
-                ctx.lineTo(6.5, -17);
-                ctx.lineTo(5, 10);
+                ctx.moveTo(5, -9);
+                ctx.lineTo(15, -23);
+                ctx.lineTo(9, -24);
+                ctx.lineTo(3, -17);
                 ctx.closePath();
                 ctx.fill();
 
-                ctx.fillStyle = "#1e293b";
+                // Fuselage pointing downward
+                const fGrad = ctx.createLinearGradient(-7.5, 0, 7.5, 0);
+                fGrad.addColorStop(0, l.hullDark);
+                fGrad.addColorStop(0.45, l.hullLight);
+                fGrad.addColorStop(1, l.hullDark);
+
+                ctx.fillStyle = fGrad;
                 ctx.beginPath();
-                ctx.moveTo(0, 27);
-                ctx.lineTo(-2.3, 21);
-                ctx.lineTo(2.3, 21);
+                ctx.moveTo(0, 32);
+                ctx.lineTo(-5, 15);
+                ctx.lineTo(-7.5, 2);
+                ctx.lineTo(-7, -19);
+                ctx.lineTo(7, -19);
+                ctx.lineTo(7.5, 2);
+                ctx.lineTo(5, 15);
                 ctx.closePath();
                 ctx.fill();
 
-                ctx.fillStyle = "#fb7185";
+                // Nose tip
+                ctx.fillStyle = "#090d16";
                 ctx.beginPath();
-                ctx.ellipse(0, 6, 2.8, 7, 0, 0, Math.PI * 2);
+                ctx.moveTo(0, 32);
+                ctx.lineTo(-2.8, 24);
+                ctx.lineTo(2.8, 24);
+                ctx.closePath();
+                ctx.fill();
+
+                // Cockpit canopy
+                ctx.fillStyle = l.canopy;
+                ctx.beginPath();
+                ctx.ellipse(0, 8, 3, 7.2, 0, 0, Math.PI * 2);
                 ctx.fill();
 
                 ctx.restore();
             }
 
-            // --- Supreme Boss Heavy Fighter Jet ---
+            // --- Realistic Heavy Strike Bomber-Fighter (Supreme Boss) ---
             function drawSupremeBoss(b) {
                 ctx.save();
                 ctx.translate(b.x, b.y);
 
-                // Massive Twin Exhaust Flames
-                const flame = 22 + Math.sin(performance.now() * 0.05) * 7;
-                ctx.fillStyle = "#ef4444";
-                ctx.beginPath();
-                ctx.moveTo(-22, -38);
-                ctx.lineTo(-15, -38 - flame);
-                ctx.lineTo(-8, -38);
-                ctx.moveTo(8, -38);
-                ctx.lineTo(15, -38 - flame);
-                ctx.lineTo(22, -38);
-                ctx.fill();
+                // Twin Heavy Afterburners
+                const pulse = Math.sin(performance.now() * 0.05) * 7;
+                const len = 24 + pulse;
+                [-20, 20].forEach(function (nx) {
+                    ctx.fillStyle = "#dc2626";
+                    ctx.beginPath();
+                    ctx.moveTo(nx - 7, -42);
+                    ctx.lineTo(nx, -42 - len);
+                    ctx.lineTo(nx + 7, -42);
+                    ctx.closePath();
+                    ctx.fill();
 
-                // Heavy Swept Delta Wings
-                ctx.fillStyle = "#7f1d1d";
-                ctx.beginPath();
-                ctx.moveTo(0, 20);
-                ctx.lineTo(-68, -18);
-                ctx.lineTo(-58, -34);
-                ctx.lineTo(-22, -28);
-                ctx.lineTo(22, -28);
-                ctx.lineTo(58, -34);
-                ctx.lineTo(68, -18);
-                ctx.closePath();
-                ctx.fill();
+                    ctx.fillStyle = "#fde047";
+                    ctx.beginPath();
+                    ctx.moveTo(nx - 3.2, -42);
+                    ctx.lineTo(nx, -42 - len * 0.65);
+                    ctx.lineTo(nx + 3.2, -42);
+                    ctx.closePath();
+                    ctx.fill();
+                });
 
-                // Gold/Orange Trim Stripes
-                ctx.strokeStyle = "#f59e0b";
-                ctx.lineWidth = 3;
-                ctx.beginPath();
-                ctx.moveTo(-18, -8);
-                ctx.lineTo(-52, -22);
-                ctx.moveTo(18, -8);
-                ctx.lineTo(52, -22);
-                ctx.stroke();
+                // Heavy Swept Delta Wings + Ordnance Pods
+                const bossWing = ctx.createLinearGradient(-76, -34, 76, 22);
+                bossWing.addColorStop(0, "#450a0a");
+                bossWing.addColorStop(0.45, "#991b1b");
+                bossWing.addColorStop(1, "#27272a");
 
-                // Forward Canards
-                ctx.fillStyle = "#991b1b";
+                ctx.fillStyle = bossWing;
                 ctx.beginPath();
-                ctx.moveTo(0, 38);
-                ctx.lineTo(-26, 22);
-                ctx.lineTo(-10, 18);
-                ctx.lineTo(10, 18);
-                ctx.lineTo(26, 22);
-                ctx.closePath();
-                ctx.fill();
-
-                // Main Heavy Fuselage
-                ctx.fillStyle = "#1e293b";
-                ctx.beginPath();
-                ctx.moveTo(0, 62);
-                ctx.lineTo(-14, 24);
-                ctx.lineTo(-20, -38);
-                ctx.lineTo(20, -38);
+                ctx.moveTo(-14, 24);
+                ctx.lineTo(-76, -16);
+                ctx.lineTo(-68, -36);
+                ctx.lineTo(-30, -30);
+                ctx.lineTo(30, -30);
+                ctx.lineTo(68, -36);
+                ctx.lineTo(76, -16);
                 ctx.lineTo(14, 24);
                 ctx.closePath();
                 ctx.fill();
 
-                // Armored Nose Cone
-                ctx.fillStyle = "#dc2626";
+                // Under-wing weapon pods
+                ctx.fillStyle = "#1e293b";
+                ctx.fillRect(-52, -14, 8, 22);
+                ctx.fillRect(44, -14, 8, 22);
+                ctx.fillStyle = "#f59e0b";
+                ctx.fillRect(-51, 8, 6, 5);
+                ctx.fillRect(45, 8, 6, 5);
+
+                // Gold/Crimson Wing Stripes
+                ctx.strokeStyle = "#fbbf24";
+                ctx.lineWidth = 2.5;
                 ctx.beginPath();
-                ctx.moveTo(0, 62);
-                ctx.lineTo(-6, 46);
-                ctx.lineTo(6, 46);
+                ctx.moveTo(-18, -4);
+                ctx.lineTo(-60, -24);
+                ctx.moveTo(18, -4);
+                ctx.lineTo(60, -24);
+                ctx.stroke();
+
+                // Forward Canards
+                ctx.fillStyle = "#7f1d1d";
+                ctx.beginPath();
+                ctx.moveTo(-8, 42);
+                ctx.lineTo(-32, 24);
+                ctx.lineTo(-28, 18);
+                ctx.lineTo(-8, 20);
+                ctx.lineTo(8, 20);
+                ctx.lineTo(28, 18);
+                ctx.lineTo(32, 24);
+                ctx.lineTo(8, 42);
                 ctx.closePath();
                 ctx.fill();
 
-                // Glowing Supreme Core / Cockpit
-                ctx.fillStyle = "#fbbf24";
+                // Twin-Boom / Armored Heavy Fuselage
+                const hullGrad = ctx.createLinearGradient(-22, 0, 22, 0);
+                hullGrad.addColorStop(0, "#18181b");
+                hullGrad.addColorStop(0.5, "#3f3f46");
+                hullGrad.addColorStop(1, "#09090b");
+
+                ctx.fillStyle = hullGrad;
                 ctx.beginPath();
-                ctx.ellipse(0, 14, 6, 15, 0, 0, Math.PI * 2);
+                ctx.moveTo(0, 68);
+                ctx.lineTo(-12, 42);
+                ctx.lineTo(-21, 14);
+                ctx.lineTo(-22, -42);
+                ctx.lineTo(22, -42);
+                ctx.lineTo(21, 14);
+                ctx.lineTo(12, 42);
+                ctx.closePath();
+                ctx.fill();
+
+                // Armor panel lines
+                ctx.strokeStyle = "rgba(251, 191, 36, 0.35)";
+                ctx.lineWidth = 1.4;
+                ctx.beginPath();
+                ctx.moveTo(-19, -12);
+                ctx.lineTo(19, -12);
+                ctx.moveTo(-17, 6);
+                ctx.lineTo(17, 6);
+                ctx.stroke();
+
+                // Nose Cone
+                ctx.fillStyle = "#dc2626";
+                ctx.beginPath();
+                ctx.moveTo(0, 68);
+                ctx.lineTo(-7, 50);
+                ctx.lineTo(7, 50);
+                ctx.closePath();
+                ctx.fill();
+
+                // Armored Cockpit & Reactor Core
+                ctx.fillStyle = "#f59e0b";
+                ctx.beginPath();
+                ctx.ellipse(0, 22, 6.5, 13, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = "#fef08a";
+                ctx.beginPath();
+                ctx.arc(0, -14, 7, 0, Math.PI * 2);
                 ctx.fill();
 
                 ctx.restore();
@@ -1213,7 +1327,6 @@
                     ctx.fill();
                 }
 
-                // Draw Coins
                 for (let i = 0; i < coins.length; i++) {
                     const c = coins[i];
                     ctx.fillStyle = "#facc15";
@@ -1250,7 +1363,6 @@
                 document.getElementById("prevLvBtn").disabled = activeLevel <= 1;
                 document.getElementById("nextLvBtn").disabled = activeLevel >= save.unlockedLevel;
 
-                // Update Upgrade Buttons
                 document.getElementById("powLvText").textContent = save.powLv;
                 document.getElementById("hpLvText").textContent = save.hpLv;
                 document.getElementById("rateLvText").textContent = save.rateLv;
@@ -1268,7 +1380,6 @@
                 rBtn.disabled = save.coins < rateCost();
             }
 
-            // Menu Listeners
             document.getElementById("prevLvBtn").addEventListener("click", function () {
                 if (activeLevel > 1) { activeLevel--; save.selectedLevel = activeLevel; persist(); renderMenu(); }
             });
