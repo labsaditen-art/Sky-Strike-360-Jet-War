@@ -1419,7 +1419,26 @@
             renderMenu();
 
             function loop() {
-                update();
+                update( function setPointerTarget(clientX) {
+    const pad = 32;
+    jet.targetX = Math.max(pad, Math.min(canvas.width - pad, clientX));
+}
+
+canvas.addEventListener("pointerdown", function (e) {
+    if (mode !== "PLAYING") return;
+    ensureAudio();
+    dragging = true;
+    activePointerId = e.pointerId;
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+    setPointerTarget(e.clientX);
+});
+
+canvas.addEventListener("pointermove", function (e) {
+    if (!dragging || mode !== "PLAYING") return;
+    if (activePointerId !== null && e.pointerId !== activePointerId) return;
+    setPointerTarget(e.clientX);
+});
+);
                 draw();
                 requestAnimationFrame(loop);
             }
