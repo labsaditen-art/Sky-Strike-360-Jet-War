@@ -6706,6 +6706,40 @@ window.addEventListener("DOMContentLoaded", function () {
 ✈️ Sky Strike - Level 1 | Best Score: 0
 </body>
 </html>
+<!-- ==================== SKY 360: NON-DESTRUCTIVE PLAY START ==================== -->
+<script>
+(function () {
+  function openGameplayScreen() {
+    const menu = document.getElementById("menuOverlay");
+    const hud = document.getElementById("hud");
+    const statusRow = document.getElementById("statusRow");
+    const empBtn = document.getElementById("empBtn");
+    const pauseModal = document.getElementById("pauseModal");
+
+    if (pauseModal) pauseModal.style.setProperty("display", "none", "important");
+    if (menu) menu.style.setProperty("display", "none", "important");
+    if (hud) hud.style.setProperty("display", "flex", "important");
+    if (statusRow) statusRow.style.setProperty("display", "flex", "important");
+    if (empBtn) empBtn.style.setProperty("display", "flex", "important");
+
+    const cv = document.getElementById("gameCanvas") || document.querySelector("canvas");
+    if (cv) {
+      cv.style.setProperty("display", "block", "important");
+      cv.style.setProperty("visibility", "visible", "important");
+      cv.style.setProperty("opacity", "1", "important");
+      cv.width = window.innerWidth;
+      cv.height = window.innerHeight;
+    }
+  }
+
+  document.addEventListener("click", function (e) {
+    const btn = e.target && e.target.closest ? e.target.closest("#startGameBtn, .play-btn") : null;
+    if (!btn) return;
+    setTimeout(openGameplayScreen, 50);
+  }, false);
+})();
+</script>
+<!-- ==================== /SKY 360: NON-DESTRUCTIVE PLAY START ==================== -->
 
 </body>
 </html>
