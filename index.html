@@ -795,5 +795,893 @@
             requestAnimationFrame(loop);
         })();
     </script>
+   <!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Jet Strike 100</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: #040914;
+            font-family: system-ui, -apple-system, sans-serif;
+            color: #f8fafc;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        #gameCanvas {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            display: block;
+            touch-action: none;
+        }
+        #hud {
+            position: fixed;
+            top: 10px;
+            left: 10px;
+            right: 10px;
+            display: none;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            z-index: 10;
+            pointer-events: none;
+        }
+        .hud-stats {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+        .pill {
+            background: rgba(8, 17, 36, 0.86);
+            border: 1px solid rgba(56, 189, 248, 0.45);
+            border-radius: 8px;
+            padding: 5px 9px;
+            font-size: 12px;
+            font-weight: 800;
+        }
+        .hud-btns {
+            display: flex;
+            gap: 6px;
+            pointer-events: auto;
+        }
+        .btn-mini {
+            background: rgba(15, 23, 42, 0.92);
+            color: #f8fafc;
+            border: 1px solid rgba(148, 163, 184, 0.35);
+            border-radius: 8px;
+            padding: 6px 10px;
+            font-size: 12px;
+            font-weight: 800;
+            cursor: pointer;
+        }
+        #exitBtn {
+            background: rgba(220, 38, 38, 0.9);
+            border-color: transparent;
+        }
+        #startScreen {
+            position: fixed;
+            inset: 0;
+            z-index: 20;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 18px;
+            background: radial-gradient(circle at top, rgba(14, 41, 82, 0.94), rgba(4, 9, 20, 0.98));
+        }
+        .panel {
+            width: 100%;
+            max-width: 380px;
+            background: rgba(10, 19, 38, 0.94);
+            border: 1px solid rgba(56, 189, 248, 0.35);
+            border-radius: 18px;
+            padding: 20px 18px;
+            text-align: center;
+            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+        }
+        .panel h1 {
+            margin: 0;
+            font-size: 26px;
+            letter-spacing: 1px;
+            color: #38bdf8;
+        }
+        .sub {
+            margin: 6px 0 14px;
+            font-size: 12px;
+            color: #94a3b8;
+        }
+        .info-box {
+            display: flex;
+            justify-content: space-around;
+            background: rgba(2, 6, 23, 0.7);
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            border-radius: 12px;
+            padding: 10px;
+            margin-bottom: 14px;
+            font-size: 13px;
+            font-weight: 700;
+        }
+        .level-picker {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(15, 23, 42, 0.85);
+            border: 1px solid rgba(148, 163, 184, 0.25);
+            border-radius: 12px;
+            padding: 8px 12px;
+            margin-bottom: 14px;
+        }
+        .step-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 9px;
+            border: 1px solid rgba(56, 189, 248, 0.4);
+            background: #0f172a;
+            color: #38bdf8;
+            font-size: 18px;
+            font-weight: 900;
+            cursor: pointer;
+        }
+        .level-label {
+            font-size: 14px;
+            font-weight: 800;
+        }
+        .level-sub {
+            display: block;
+            font-size: 11px;
+            color: #64748b;
+            font-weight: 600;
+        }
+        #playBtn {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 13px;
+            background: linear-gradient(135deg, #38bdf8, #22c55e);
+            color: #04101e;
+            font-size: 15px;
+            font-weight: 900;
+            cursor: pointer;
+            margin-bottom: 10px;
+        }
+        #soundBtn {
+            width: 100%;
+            padding: 10px;
+            border-radius: 11px;
+            border: 1px solid rgba(148, 163, 184, 0.28);
+            background: #0f172a;
+            color: #e2e8f0;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="gameCanvas"></canvas>
+
+    <div id="hud">
+        <div class="hud-stats">
+            <div class="pill">LV <span id="hudLv">1</span>/100</div>
+            <div class="pill">HP <span id="hudHp">100</span></div>
+            <div class="pill">LEFT <span id="hudLeft">0</span></div>
+            <div class="pill">SCORE <span id="hudScore">0</span></div>
+        </div>
+        <div class="hud-btns">
+            <button type="button" id="hudSoundBtn" class="btn-mini">🔊</button>
+            <button type="button" id="exitBtn" class="btn-mini">MENU</button>
+        </div>
+    </div>
+
+    <div id="startScreen">
+        <div class="panel">
+            <h1>JET STRIKE 100</h1>
+            <p class="sub" id="bannerText">Drag to steer • Auto strike engaged</p>
+
+            <div class="info-box">
+                <div>Unlocked: <span id="unlockedText">1</span>/100</div>
+                <div>Best: <span id="bestText">0</span></div>
+            </div>
+
+            <div class="level-picker">
+                <button type="button" id="prevLvBtn" class="step-btn">−</button>
+                <div>
+                    <span class="level-label">LEVEL <span id="selLvText">1</span></span>
+                    <span class="level-sub" id="lvGoalText">Target: 8 jets</span>
+                </div>
+                <button type="button" id="nextLvBtn" class="step-btn">+</button>
+            </div>
+
+            <button type="button" id="playBtn">LAUNCH LEVEL 1</button>
+            <button type="button" id="soundBtn">🔊 SOUND ON</button>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            const MAX_LEVEL = 100;
+            const STORAGE_KEY = "jet_strike_100_v2";
+
+            const canvas = document.getElementById("gameCanvas");
+            const ctx = canvas.getContext("2d");
+
+            function resize() {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            }
+            window.addEventListener("resize", resize);
+            resize();
+
+            const save = {
+                unlockedLevel: 1,
+                selectedLevel: 1,
+                bestScore: 0,
+                muted: false
+            };
+
+            try {
+                const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+                if (raw && typeof raw === "object") {
+                    Object.assign(save, raw);
+                }
+            } catch (e) {}
+
+            save.unlockedLevel = Math.max(1, Math.min(MAX_LEVEL, Number(save.unlockedLevel) || 1));
+            save.selectedLevel = Math.max(1, Math.min(save.unlockedLevel, Number(save.selectedLevel) || 1));
+            save.bestScore = Math.max(0, Number(save.bestScore) || 0);
+
+            function persist() {
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(save));
+                } catch (e) {}
+            }
+
+            // --- Sound Engine ---
+            let audioCtx = null;
+            function ensureAudio() {
+                if (save.muted) return null;
+                const AC = window.AudioContext || window.webkitAudioContext;
+                if (!AC) return null;
+                if (!audioCtx) audioCtx = new AC();
+                if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+                return audioCtx;
+            }
+
+            function tone(type, f1, f2, dur, vol, delay = 0) {
+                const ac = ensureAudio();
+                if (!ac) return;
+                const t = ac.currentTime + delay;
+                const osc = ac.createOscillator();
+                const gain = ac.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(Math.max(30, f1), t);
+                osc.frequency.exponentialRampToValueAtTime(Math.max(30, f2), t + dur);
+                gain.gain.setValueAtTime(0.001, t);
+                gain.gain.linearRampToValueAtTime(vol, t + 0.01);
+                gain.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+                osc.connect(gain);
+                gain.connect(ac.destination);
+                osc.start(t);
+                osc.stop(t + dur + 0.02);
+            }
+
+            function sfxShot() { tone("triangle", 760, 210, 0.055, 0.04); }
+            function sfxBlast() { tone("sawtooth", 180, 42, 0.18, 0.075); }
+            function sfxHit() { tone("square", 210, 75, 0.13, 0.065); }
+            function sfxWin() {
+                tone("triangle", 587, 587, 0.08, 0.07, 0);
+                tone("triangle", 784, 784, 0.08, 0.07, 0.09);
+                tone("triangle", 1046, 1046, 0.2, 0.08, 0.18);
+            }
+
+            function syncSoundUI() {
+                document.getElementById("soundBtn").textContent = save.muted ? "🔇 MUTED" : "🔊 SOUND ON";
+                document.getElementById("hudSoundBtn").textContent = save.muted ? "🔇" : "🔊";
+            }
+
+            function toggleSound() {
+                save.muted = !save.muted;
+                persist();
+                syncSoundUI();
+                if (!save.muted) {
+                    ensureAudio();
+                    tone("triangle", 520, 880, 0.09, 0.06);
+                }
+            }
+
+            // --- Level Config (1 to 100) ---
+            function levelTargetKills(lv) {
+                return 8 + Math.min(42, Math.floor(lv * 0.42));
+            }
+
+            function enemyHpForLevel(lv) {
+                return 20 + Math.floor((lv - 1) * 1.4);
+            }
+
+            function enemySpeedForLevel(lv) {
+                return 2.0 + Math.min(4.2, lv * 0.036);
+            }
+
+            const ENEMY_STYLES = [
+                { body: "#cbd5e1", wing: "#9f1239", trim: "#fb7185", flame: "#fb923c" },
+                { body: "#e2e8f0", wing: "#7c2d12", trim: "#f97316", flame: "#facc15" },
+                { body: "#cbd5e1", wing: "#581c87", trim: "#c084fc", flame: "#38bdf8" },
+                { body: "#94a3b8", wing: "#1e293b", trim: "#ef4444", flame: "#ff4500" }
+            ];
+
+            // --- Game State ---
+            let mode = "MENU";
+            let activeLevel = save.selectedLevel;
+            let killsLeft = 0;
+            let score = 0;
+            let lastShot = 0;
+            let lastSpawn = 0;
+            let lastTrail = 0;
+
+            const jet = {
+                x: canvas.width / 2,
+                y: canvas.height - 115,
+                vx: 0,
+                tilt: 0,
+                r: 20,
+                hp: 100
+            };
+
+            let bullets = [];
+            let enemies = [];
+            let enemyShots = [];
+            let particles = [];
+            let trails = [];
+            let stars = [];
+
+            for (let i = 0; i < 55; i++) {
+                stars.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    s: 1 + Math.random() * 1.8,
+                    v: 1.2 + Math.random() * 2.2
+                });
+            }
+
+            const keys = {};
+            let dragging = false;
+            let lastX = null;
+            let lastY = null;
+
+            canvas.addEventListener("pointerdown", (e) => {
+                if (mode !== "PLAYING") return;
+                ensureAudio();
+                dragging = true;
+                lastX = e.clientX;
+                lastY = e.clientY;
+            });
+
+            window.addEventListener("pointermove", (e) => {
+                if (!dragging || mode !== "PLAYING") return;
+                const dx = e.clientX - lastX;
+                const dy = e.clientY - lastY;
+                lastX = e.clientX;
+                lastY = e.clientY;
+                jet.x += dx;
+                jet.y += dy;
+                jet.vx = dx * 1.5;
+                clampJet();
+            });
+
+            window.addEventListener("pointerup", () => {
+                dragging = false;
+                lastX = null;
+                lastY = null;
+            });
+
+            window.addEventListener("keydown", (e) => { keys[e.code] = true; });
+            window.addEventListener("keyup", (e) => { keys[e.code] = false; });
+
+            function clampJet() {
+                const pad = 28;
+                jet.x = Math.max(pad, Math.min(canvas.width - pad, jet.x));
+                jet.y = Math.max(85, Math.min(canvas.height - pad, jet.y));
+            }
+
+            function boom(x, y, col, n) {
+                for (let i = 0; i < n; i++) {
+                    const a = Math.random() * Math.PI * 2;
+                    const sp = 1.5 + Math.random() * 4;
+                    particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, col });
+                }
+            }
+
+            function spawnEnemy() {
+                const hp = enemyHpForLevel(activeLevel);
+                const vy = enemySpeedForLevel(activeLevel);
+                const style = ENEMY_STYLES[(activeLevel - 1) % ENEMY_STYLES.length];
+                enemies.push({
+                    x: 34 + Math.random() * Math.max(40, canvas.width - 68),
+                    y: -34,
+                    vx: (Math.random() - 0.5) * (1.6 + activeLevel * 0.022),
+                    vy,
+                    r: 20,
+                    hp,
+                    style,
+                    fireCooldown: 45 + Math.random() * 60
+                });
+            }
+
+            function shoot(now) {
+                const interval = Math.max(105, 175 - Math.floor(activeLevel * 0.6));
+                if (now - lastShot < interval) return;
+                lastShot = now;
+                const dmg = 14 + Math.floor((activeLevel - 1) * 0.6);
+                bullets.push({ x: jet.x, y: jet.y - 26, vx: 0, vy: -13, dmg });
+                if (activeLevel >= 5) {
+                    bullets.push({ x: jet.x - 16, y: jet.y - 8, vx: -0.5, vy: -12.5, dmg: dmg * 0.7 });
+                    bullets.push({ x: jet.x + 16, y: jet.y - 8, vx: 0.5, vy: -12.5, dmg: dmg * 0.7 });
+                }
+                sfxShot();
+            }
+
+            function startLevel(lv) {
+                ensureAudio();
+                activeLevel = Math.max(1, Math.min(save.unlockedLevel, lv));
+                mode = "PLAYING";
+                killsLeft = levelTargetKills(activeLevel);
+                score = 0;
+                bullets = [];
+                enemies = [];
+                enemyShots = [];
+                particles = [];
+                trails = [];
+                jet.x = canvas.width / 2;
+                jet.y = canvas.height - 115;
+                jet.vx = 0;
+                jet.tilt = 0;
+                jet.hp = 100;
+                lastShot = 0;
+                lastSpawn = 0;
+                lastTrail = 0;
+
+                document.getElementById("startScreen").style.display = "none";
+                document.getElementById("hud").style.display = "flex";
+                updateHud();
+            }
+
+            function backToMenu(msg) {
+                mode = "MENU";
+                dragging = false;
+                if (score > save.bestScore) save.bestScore = score;
+                save.selectedLevel = activeLevel;
+                persist();
+
+                document.getElementById("hud").style.display = "none";
+                document.getElementById("startScreen").style.display = "flex";
+                document.getElementById("bannerText").textContent = msg;
+                renderMenu();
+            }
+
+            function updateHud() {
+                document.getElementById("hudLv").textContent = activeLevel;
+                document.getElementById("hudHp").textContent = Math.max(0, Math.ceil(jet.hp));
+                document.getElementById("hudLeft").textContent = Math.max(0, killsLeft);
+                document.getElementById("hudScore").textContent = score;
+            }
+
+            function update() {
+                for (const s of stars) {
+                    s.y += s.v * (mode === "PLAYING" ? 2.4 : 0.8);
+                    if (s.y > canvas.height) {
+                        s.y = 0;
+                        s.x = Math.random() * canvas.width;
+                    }
+                }
+
+                if (mode !== "PLAYING") return;
+                const now = performance.now();
+                const moveSpd = 6.8 + Math.min(3.2, activeLevel * 0.025);
+
+                let kx = 0;
+                if (keys["ArrowLeft"] || keys["KeyA"]) kx -= moveSpd;
+                if (keys["ArrowRight"] || keys["KeyD"]) kx += moveSpd;
+                if (keys["ArrowUp"] || keys["KeyW"]) jet.y -= moveSpd;
+                if (keys["ArrowDown"] || keys["KeyS"]) jet.y += moveSpd;
+
+                if (kx !== 0) {
+                    jet.x += kx;
+                    jet.vx = kx * 2.1;
+                } else if (!dragging) {
+                    jet.vx *= 0.75;
+                }
+
+                clampJet();
+
+                const targetTilt = Math.max(-1, Math.min(1, jet.vx / 14));
+                jet.tilt += (targetTilt - jet.tilt) * 0.22;
+
+                if (now - lastTrail > 35) {
+                    lastTrail = now;
+                    trails.push({ x: jet.x - 6, y: jet.y + 22, life: 0.65 });
+                    trails.push({ x: jet.x + 6, y: jet.y + 22, life: 0.65 });
+                }
+
+                for (let i = trails.length - 1; i >= 0; i--) {
+                    trails[i].y += 3.5;
+                    trails[i].life -= 0.03;
+                    if (trails[i].life <= 0) trails.splice(i, 1);
+                }
+
+                shoot(now);
+
+                const spawnGap = Math.max(340, 1050 - activeLevel * 6.5);
+                if (now - lastSpawn > spawnGap && enemies.length < killsLeft) {
+                    spawnEnemy();
+                    lastSpawn = now;
+                }
+
+                for (let i = bullets.length - 1; i >= 0; i--) {
+                    const b = bullets[i];
+                    b.x += b.vx;
+                    b.y += b.vy;
+                    if (b.y < -20 || b.x < -20 || b.x > canvas.width + 20) {
+                        bullets.splice(i, 1);
+                        continue;
+                    }
+
+                    for (let j = enemies.length - 1; j >= 0; j--) {
+                        const en = enemies[j];
+                        if (Math.hypot(b.x - en.x, b.y - en.y) < en.r + 6) {
+                            en.hp -= b.dmg;
+                            bullets.splice(i, 1);
+                            boom(b.x, b.y, "#fde047", 3);
+                            if (en.hp <= 0) {
+                                sfxBlast();
+                                boom(en.x, en.y, "#fb7185", 14);
+                                enemies.splice(j, 1);
+                                killsLeft--;
+                                score += 100 * activeLevel;
+
+                                if (killsLeft <= 0) {
+                                    sfxWin();
+                                    if (activeLevel < MAX_LEVEL && save.unlockedLevel < activeLevel + 1) {
+                                        save.unlockedLevel = activeLevel + 1;
+                                    }
+                                    const next = Math.min(MAX_LEVEL, activeLevel + 1);
+                                    activeLevel = next;
+                                    backToMenu(`Level cleared! Ready for Level ${activeLevel}`);
+                                    return;
+                                }
+                            }
+                            break;
+                        }
+                    }
+                }
+
+                for (let i = enemies.length - 1; i >= 0; i--) {
+                    const en = enemies[i];
+                    en.x += en.vx;
+                    en.y += en.vy;
+                    if (en.x < en.r + 12 || en.x > canvas.width - en.r - 12) en.vx *= -1;
+
+                    en.fireCooldown--;
+                    if (en.fireCooldown <= 0) {
+                        en.fireCooldown = Math.max(48, 105 - Math.floor(activeLevel * 0.45));
+                        const ang = Math.atan2(jet.y - en.y, jet.x - en.x);
+                        const spd = 3.8 + Math.min(3.2, activeLevel * 0.025);
+                        enemyShots.push({ x: en.x, y: en.y + 18, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd });
+                    }
+
+                    if (Math.hypot(jet.x - en.x, jet.y - en.y) < jet.r + en.r - 4) {
+                        enemies.splice(i, 1);
+                        jet.hp -= 20;
+                        boom(jet.x, jet.y, "#ef4444", 12);
+                        if (jet.hp <= 0) {
+                            sfxHit();
+                            backToMenu(`Down on Level ${activeLevel}. Try again!`);
+                            return;
+                        }
+                        sfxHit();
+                        continue;
+                    }
+
+                    if (en.y > canvas.height + 45) enemies.splice(i, 1);
+                }
+
+                for (let i = enemyShots.length - 1; i >= 0; i--) {
+                    const s = enemyShots[i];
+                    s.x += s.vx;
+                    s.y += s.vy;
+                    if (Math.hypot(jet.x - s.x, jet.y - s.y) < jet.r) {
+                        enemyShots.splice(i, 1);
+                        jet.hp -= 12;
+                        boom(jet.x, jet.y, "#f87171", 8);
+                        if (jet.hp <= 0) {
+                            sfxHit();
+                            backToMenu(`Down on Level ${activeLevel}. Try again!`);
+                            return;
+                        }
+                        sfxHit();
+                        continue;
+                    }
+                    if (s.y > canvas.height + 20 || s.y < -20 || s.x < -20 || s.x > canvas.width + 20) {
+                        enemyShots.splice(i, 1);
+                    }
+                }
+
+                for (let i = particles.length - 1; i >= 0; i--) {
+                    const p = particles[i];
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.life -= 0.032;
+                    if (p.life <= 0) particles.splice(i, 1);
+                }
+
+                updateHud();
+            }
+
+            function drawPlayerJet(x, y, tilt) {
+                ctx.save();
+                ctx.translate(x, y);
+                const bankX = 1 - Math.abs(tilt) * 0.24;
+                ctx.rotate(tilt * 0.14);
+
+                const flame = 12 + Math.sin(performance.now() * 0.04) * 4;
+                ctx.fillStyle = "#38bdf8";
+                ctx.beginPath();
+                ctx.moveTo(-8, 19);
+                ctx.lineTo(-5, 19 + flame);
+                ctx.lineTo(-2, 19);
+                ctx.moveTo(2, 19);
+                ctx.lineTo(5, 19 + flame);
+                ctx.lineTo(8, 19);
+                ctx.fill();
+
+                ctx.save();
+                ctx.scale(bankX, 1);
+
+                ctx.fillStyle = "#475569";
+                ctx.beginPath();
+                ctx.moveTo(0, -10);
+                ctx.lineTo(-28, 11);
+                ctx.lineTo(-24, 16);
+                ctx.lineTo(-8, 13);
+                ctx.lineTo(8, 13);
+                ctx.lineTo(24, 16);
+                ctx.lineTo(28, 11);
+                ctx.closePath();
+                ctx.fill();
+
+                ctx.strokeStyle = "#38bdf8";
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(-9, 6);
+                ctx.lineTo(-22, 12);
+                ctx.moveTo(9, 6);
+                ctx.lineTo(22, 12);
+                ctx.stroke();
+
+                ctx.fillStyle = "#475569";
+                ctx.beginPath();
+                ctx.moveTo(-7, 9);
+                ctx.lineTo(-15, 22);
+                ctx.lineTo(-6, 20);
+                ctx.closePath();
+                ctx.fill();
+                ctx.beginPath();
+                ctx.moveTo(7, 9);
+                ctx.lineTo(15, 22);
+                ctx.lineTo(6, 20);
+                ctx.closePath();
+                ctx.fill();
+
+                ctx.restore();
+
+                ctx.fillStyle = "#e2e8f0";
+                ctx.beginPath();
+                ctx.moveTo(0, -30);
+                ctx.lineTo(-5.5, -12);
+                ctx.lineTo(-7.5, 18);
+                ctx.lineTo(7.5, 18);
+                ctx.lineTo(5.5, -12);
+                ctx.closePath();
+                ctx.fill();
+
+                ctx.fillStyle = "#0f172a";
+                ctx.beginPath();
+                ctx.moveTo(0, -30);
+                ctx.lineTo(-2.5, -23);
+                ctx.lineTo(2.5, -23);
+                ctx.closePath();
+                ctx.fill();
+
+                ctx.fillStyle = "#0284c7";
+                ctx.beginPath();
+                ctx.ellipse(0, -8, 3.2, 8.2, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.restore();
+            }
+
+            function drawEnemyJet(en) {
+                ctx.save();
+                ctx.translate(en.x, en.y);
+                const bank = Math.max(-0.5, Math.min(0.5, en.vx * 0.14));
+                ctx.rotate(bank);
+
+                const flame = 9 + Math.sin(performance.now() * 0.045) * 3;
+                ctx.fillStyle = en.style.flame;
+                ctx.beginPath();
+                ctx.moveTo(-5, -18);
+                ctx.lineTo(-2.5, -18 - flame);
+                ctx.lineTo(0, -18);
+                ctx.moveTo(0, -18);
+                ctx.lineTo(2.5, -18 - flame);
+                ctx.lineTo(5, -18);
+                ctx.fill();
+
+                // Swept enemy fighter wings
+                ctx.fillStyle = en.style.wing;
+                ctx.beginPath();
+                ctx.moveTo(0, 8);
+                ctx.lineTo(-25, -10);
+                ctx.lineTo(-21, -15);
+                ctx.lineTo(-7, -12);
+                ctx.lineTo(7, -12);
+                ctx.lineTo(21, -15);
+                ctx.lineTo(25, -10);
+                ctx.closePath();
+                ctx.fill();
+
+                // Wing stripe
+                ctx.strokeStyle = en.style.trim;
+                ctx.lineWidth = 1.8;
+                ctx.beginPath();
+                ctx.moveTo(-8, -5);
+                ctx.lineTo(-19, -11);
+                ctx.moveTo(8, -5);
+                ctx.lineTo(19, -11);
+                ctx.stroke();
+
+                // Tail fins
+                ctx.fillStyle = en.style.wing;
+                ctx.beginPath();
+                ctx.moveTo(-6, -8);
+                ctx.lineTo(-13, -20);
+                ctx.lineTo(-5, -18);
+                ctx.closePath();
+                ctx.fill();
+
+                ctx.beginPath();
+                ctx.moveTo(6, -8);
+                ctx.lineTo(13, -20);
+                ctx.lineTo(5, -18);
+                ctx.closePath();
+                ctx.fill();
+
+                // Fuselage pointing downward
+                ctx.fillStyle = en.style.body;
+                ctx.beginPath();
+                ctx.moveTo(0, 27);
+                ctx.lineTo(-5, 10);
+                ctx.lineTo(-6.5, -17);
+                ctx.lineTo(6.5, -17);
+                ctx.lineTo(5, 10);
+                ctx.closePath();
+                ctx.fill();
+
+                // Nose tip
+                ctx.fillStyle = "#1e293b";
+                ctx.beginPath();
+                ctx.moveTo(0, 27);
+                ctx.lineTo(-2.3, 21);
+                ctx.lineTo(2.3, 21);
+                ctx.closePath();
+                ctx.fill();
+
+                // Canopy
+                ctx.fillStyle = "#fb7185";
+                ctx.beginPath();
+                ctx.ellipse(0, 6, 2.8, 7, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.restore();
+            }
+
+            function draw() {
+                const bg = ctx.createLinearGradient(0, 0, 0, canvas.height);
+                bg.addColorStop(0, "#050d1e");
+                bg.addColorStop(0.6, "#0c2244");
+                bg.addColorStop(1, "#133666");
+                ctx.fillStyle = bg;
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                ctx.fillStyle = "rgba(226, 232, 240, 0.55)";
+                for (const s of stars) {
+                    ctx.beginPath();
+                    ctx.arc(s.x, s.y, s.s, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                if (mode !== "PLAYING") return;
+
+                for (const t of trails) {
+                    ctx.fillStyle = `rgba(226, 232, 240, ${t.life * 0.35})`;
+                    ctx.beginPath();
+                    ctx.arc(t.x, t.y, 2.5, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                drawPlayerJet(jet.x, jet.y, jet.tilt);
+
+                ctx.fillStyle = "#fde047";
+                for (const b of bullets) {
+                    ctx.fillRect(b.x - 2.5, b.y - 8, 5, 16);
+                }
+
+                for (const en of enemies) {
+                    drawEnemyJet(en);
+                }
+
+                ctx.fillStyle = "#fb923c";
+                for (const s of enemyShots) {
+                    ctx.beginPath();
+                    ctx.arc(s.x, s.y, 5, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                for (const p of particles) {
+                    ctx.globalAlpha = Math.max(0, p.life);
+                    ctx.fillStyle = p.col;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, 3.5, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.globalAlpha = 1;
+            }
+
+            function renderMenu() {
+                syncSoundUI();
+                activeLevel = Math.max(1, Math.min(save.unlockedLevel, activeLevel));
+                document.getElementById("unlockedText").textContent = save.unlockedLevel;
+                document.getElementById("bestText").textContent = save.bestScore;
+                document.getElementById("selLvText").textContent = activeLevel;
+                document.getElementById("lvGoalText").textContent = `Target: ${levelTargetKills(activeLevel)} jets`;
+                document.getElementById("playBtn").textContent = `LAUNCH LEVEL ${activeLevel}`;
+                document.getElementById("prevLvBtn").disabled = activeLevel <= 1;
+                document.getElementById("nextLvBtn").disabled = activeLevel >= save.unlockedLevel;
+            }
+
+            document.getElementById("prevLvBtn").addEventListener("click", () => {
+                if (activeLevel > 1) { activeLevel--; save.selectedLevel = activeLevel; persist(); renderMenu(); }
+            });
+            document.getElementById("nextLvBtn").addEventListener("click", () => {
+                if (activeLevel < save.unlockedLevel) { activeLevel++; save.selectedLevel = activeLevel; persist(); renderMenu(); }
+            });
+            document.getElementById("playBtn").addEventListener("click", () => startLevel(activeLevel));
+            document.getElementById("soundBtn").addEventListener("click", toggleSound);
+            document.getElementById("hudSoundBtn").addEventListener("click", toggleSound);
+            document.getElementById("exitBtn").addEventListener("click", () => backToMenu("Returned to hangar."));
+
+            renderMenu();
+
+            function loop() {
+                update();
+                draw();
+                requestAnimationFrame(loop);
+            }
+            requestAnimationFrame(loop);
+        })();
+    </script>
+</body>
+</html>
+ 
 </body>
 </html>
