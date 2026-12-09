@@ -1500,5 +1500,558 @@
             requestAnimationFrame(loop);
         })();
     </script>
+    <script>
+(function () {
+    const PATCH_KEY = "jet_strike_supreme_patch_v1";
+    const pSave = {
+        coins: 0,
+        powLv: 1,
+        hasWingPods: false,
+        hasPlasma: false,
+        ownedJets: [0],
+        selectedJet: 0,
+        selectedColor: "slate"
+    };
+
+    try {
+        const raw = JSON.parse(localStorage.getItem(PATCH_KEY) || "null");
+        if (raw && typeof raw === "object") Object.assign(pSave, raw);
+    } catch (e) {}
+
+    function savePatch() {
+        try { localStorage.setItem(PATCH_KEY, JSON.stringify(pSave)); } catch (e) {}
+    }
+
+    const PATCH_JETS = [
+        { id: 0, name: "Falcon", hpAdd: 0, dmgMult: 1.0, cost: 0, scale: 1.0 },
+        { id: 1, name: "Valkyrie", hpAdd: 40, dmgMult: 1.2, cost: 200, scale: 1.12 },
+        { id: 2, name: "Titan", hpAdd: 90, dmgMult: 1.45, cost: 450, scale: 1.22 }
+    ];
+
+    const PATCH_COLORS = [
+        { id: "slate", name: "Slate", hull: "#cbd5e1", wing: "#475569", glow: "#38bdf8" },
+        { id: "crimson", name: "Crimson", hull: "#fca5a5", wing: "#991b1b", glow: "#fb7185" },
+        { id: "arctic", name: "Arctic", hull: "#bae6fd", wing: "#0284c7", glow: "#7dd3fc" },
+        { id: "gold", name: "Gold", hull: "#fef08a", wing: "#ca8a04", glow: "#facc15" }
+    ];
+
+    // Floating Update Hangar Button (always clickable on menu)
+    const openBtn = document.createElement("button");
+    openBtn.type = "button";
+    openBtn.textContent = "🛠️ UPDATE HANGAR";
+    openBtn.style.cssText =
+        "position:fixed;bottom:14px;right:14px;z-index:9999;padding:10px 14px;" +
+        "border-radius:12px;border:1px solid #38bdf8;background:#0f172a;color:#e0f2fe;" +
+        "font-weight:900;font-size:12px;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,0.6);";
+    document.body.appendChild(openBtn);
+
+    // Modal Drawer for Jets, Colors & Weapons
+    const modal = document.createElement("div");
+    modal.style.cssText =
+        "position:fixed;inset:0;z-index:10000;display:none;align-items:center;" +
+        "justify-content:center;padding:14px;background:rgba(3,7,18,0.88);";
+    modal.innerHTML =
+        "<div style='width:100%;max-width:390px;background:#0b162c;border:1px solid #38bdf8;" +
+        "border-radius:16px;padding:16px;color:#f8fafc;font-family:system-ui,sans-serif;'>" +
+            "<div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;'>" +
+                "<b style='font-size:15px;color:#38bdf8;'>SUPREME HANGAR UPDATE</b>" +
+                "<span id='pCoinDisp' style='font-size:13px;font-weight:800;color:#facc15;'>🪙 0</span>" +
+            "</div>" +
+            "<div style='background:#060e1f;border-radius:10px;padding:10px;margin-bottom:10px;'>" +
+                "<div style='font-size:11px;color:#94a3b8;margin-bottom:6px;font-weight:800;'>WEAPONS & AMMO</div>" +
+                "<div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;'>" +
+                    "<span style='font-size:12px;'>Power Lv <b id='pPowLv'>1</b></span>" +
+                    "<button type='button' id='pBuyPow' style='padding:5px 10px;border:none;border-radius:7px;background:#0284c7;color:#fff;font-weight:800;font-size:11px;cursor:pointer;'>🪙 50</button>" +
+                "</div>" +
+                "<div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;'>" +
+                    "<span style='font-size:12px;'>Wing Pods</span>" +
+                    "<button type='button' id='pBuyWing' style='padding:5px 10px;border:none;border-radius:7px;background:#0284c7;color:#fff;font-weight:800;font-size:11px;cursor:pointer;'>🪙 120</button>" +
+                "</div>" +
+                "<div style='display:flex;justify-content:space-between;align-items:center;'>" +
+                    "<span style='font-size:12px;'>Plasma Rounds</span>" +
+                    "<button type='button' id='pBuyPlasma' style='padding:5px 10px;border:none;border-radius:7px;background:#0284c7;color:#fff;font-weight:800;font-size:11px;cursor:pointer;'>🪙 250</button>" +
+                "</div>" +
+            "</div>" +
+            "<div style='background:#060e1f;border-radius:10px;padding:10px;margin-bottom:10px;'>" +
+                "<div style='font-size:11px;color:#94a3b8;margin-bottom:6px;font-weight:800;'>JETS</div>" +
+                "<div id='pJetList' style='display:grid;gap:6px;'></div>" +
+            "</div>" +
+            "<div style='background:#060e1f;border-radius:10px;padding:10px;margin-bottom:12px;'>" +
+                "<div style='font-size:11px;color:#94a3b8;margin-bottom:6px;font-weight:800;'>JET COLOR</div>" +
+                "<div id='pColorList' style='display:grid;grid-template-columns:1fr 1fr;gap:6px;'></div>" +
+            "</div>" +
+            "<button type='button' id='pCloseBtn' style='width:100%;padding:10px;border:none;border-radius:10px;background:#22c55e;color:#04101e;font-weight:900;cursor:pointer;'>DONE</button>" +
+        "</div>";
+    document.body.appendChild(modal);
+
+    // Canvas overlay for random Shield (S) & Weapon Boost (W) drops + visual aura
+    const fxCanvas = document.createElement("canvas");
+    fxCanvas.style.cssText =
+        "position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:8;";
+    document.body.appendChild(fxCanvas);
+    const fxCtx = fxCanvas.getContext("2d");
+
+    function fitFx() {
+        fxCanvas.width = window.innerWidth || 360;
+        fxCanvas.height = window.innerHeight || 640;
+    }
+    window.addEventListener("resize", fitFx);
+    fitFx();
+
+    let drops = [];
+    let shieldMs = 0;
+    let boostMs = 0;
+    let lastDropAt = performance.now();
+    let lastTick = performance.now();
+    let steerX = fxCanvas.width / 2;
+
+    window.addEventListener("pointermove", function (e) {
+        steerX = Math.max(36, Math.min(fxCanvas.width - 36, e.clientX));
+    });
+
+    function refreshHangarUI() {
+        document.getElementById("pCoinDisp").textContent = "🪙 " + pSave.coins;
+        document.getElementById("pPowLv").textContent = pSave.powLv;
+
+        const powCost = pSave.powLv * 50;
+        const powBtn = document.getElementById("pBuyPow");
+        powBtn.textContent = "🪙 " + powCost;
+        powBtn.disabled = pSave.coins < powCost;
+
+        const wingBtn = document.getElementById("pBuyWing");
+        wingBtn.textContent = pSave.hasWingPods ? "ACTIVE" : "🪙 120";
+        wingBtn.disabled = pSave.hasWingPods || pSave.coins < 120;
+
+        const plBtn = document.getElementById("pBuyPlasma");
+        plBtn.textContent = pSave.hasPlasma ? "ACTIVE" : "🪙 250";
+        plBtn.disabled = pSave.hasPlasma || pSave.coins < 250;
+
+        const jetList = document.getElementById("pJetList");
+        jetList.innerHTML = "";
+        PATCH_JETS.forEach(function (j) {
+            const owned = pSave.ownedJets.indexOf(j.id) !== -1;
+            const eq = pSave.selectedJet === j.id;
+            const row = document.createElement("div");
+            row.style.cssText = "display:flex;justify-content:space-between;align-items:center;font-size:12px;";
+            const b = document.createElement("button");
+            b.type = "button";
+            b.style.cssText = "padding:4px 9px;border:none;border-radius:7px;font-weight:800;font-size:11px;cursor:pointer;background:" + (eq ? "#15803d" : "#0284c7") + ";color:#fff;";
+            b.textContent = eq ? "EQUIPPED" : (owned ? "EQUIP" : "🪙 " + j.cost);
+            b.disabled = !eq && !owned && pSave.coins < j.cost;
+            b.onclick = function () {
+                if (owned) {
+                    pSave.selectedJet = j.id;
+                } else if (pSave.coins >= j.cost) {
+                    pSave.coins -= j.cost;
+                    pSave.ownedJets.push(j.id);
+                    pSave.selectedJet = j.id;
+                }
+                savePatch();
+                refreshHangarUI();
+            };
+            row.innerHTML = "<span>" + j.name + " (+" + j.hpAdd + " HP)</span>";
+            row.appendChild(b);
+            jetList.appendChild(row);
+        });
+
+        const colList = document.getElementById("pColorList");
+        colList.innerHTML = "";
+        PATCH_COLORS.forEach(function (c) {
+            const sel = pSave.selectedColor === c.id;
+            const cb = document.createElement("button");
+            cb.type = "button";
+            cb.style.cssText =
+                "display:flex;align-items:center;justify-content:space-between;padding:6px 8px;" +
+                "border-radius:8px;cursor:pointer;font-size:11px;font-weight:800;color:#fff;" +
+                "background:#0f172a;border:1px solid " + (sel ? "#38bdf8" : "rgba(148,163,184,0.25)") + ";";
+            cb.innerHTML = "<span>" + c.name + "</span><span style='width:12px;height:12px;border-radius:3px;background:" + c.glow + ";'></span>";
+            cb.onclick = function () {
+                pSave.selectedColor = c.id;
+                savePatch();
+                refreshHangarUI();
+            };
+            colList.appendChild(cb);
+        });
+    }
+
+    openBtn.addEventListener("click", function () {
+        refreshHangarUI();
+        modal.style.display = "flex";
+    });
+    document.getElementById("pCloseBtn").addEventListener("click", function () {
+        modal.style.display = "none";
+    });
+    document.getElementById("pBuyPow").addEventListener("click", function () {
+        const c = pSave.powLv * 50;
+        if (pSave.coins >= c) { pSave.coins -= c; pSave.powLv++; savePatch(); refreshHangarUI(); }
+    });
+    document.getElementById("pBuyWing").addEventListener("click", function () {
+        if (!pSave.hasWingPods && pSave.coins >= 120) { pSave.coins -= 120; pSave.hasWingPods = true; savePatch(); refreshHangarUI(); }
+    });
+    document.getElementById("pBuyPlasma").addEventListener("click", function () {
+        if (!pSave.hasPlasma && pSave.coins >= 250) { pSave.coins -= 250; pSave.hasPlasma = true; savePatch(); refreshHangarUI(); }
+    });
+
+    function fxLoop(now) {
+        const dt = Math.min(100, now - lastTick);
+        lastTick = now;
+        fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+
+        // Hide floating hangar button during active HUD gameplay
+        const hudEl = document.getElementById("hud");
+        const playing = hudEl && getComputedStyle(hudEl).display !== "none";
+        openBtn.style.display = playing ? "none" : "block";
+
+        if (playing) {
+            if (shieldMs > 0) shieldMs = Math.max(0, shieldMs - dt);
+            if (boostMs > 0) boostMs = Math.max(0, boostMs - dt);
+
+            // Periodic coins + random Shield / Boost drops
+            if (now - lastDropAt > 9000) {
+                lastDropAt = now;
+                pSave.coins += 15;
+                savePatch();
+                drops.push({
+                    type: Math.random() < 0.5 ? "shield" : "boost",
+                    x: 45 + Math.random() * Math.max(40, fxCanvas.width - 90),
+                    y: -25,
+                    vy: 2.4
+                });
+            }
+
+            const jetY = fxCanvas.height - 115;
+            if (shieldMs > 0) {
+                fxCtx.strokeStyle = "rgba(56, 189, 248, 0.85)";
+                fxCtx.fillStyle = "rgba(56, 189, 248, 0.14)";
+                fxCtx.lineWidth = 2.5;
+                fxCtx.beginPath();
+                fxCtx.arc(steerX, jetY - 2, 42, 0, Math.PI * 2);
+                fxCtx.fill();
+                fxCtx.stroke();
+            }
+            if (boostMs > 0) {
+                fxCtx.strokeStyle = "rgba(250, 204, 21, 0.7)";
+                fxCtx.lineWidth = 2;
+                fxCtx.beginPath();
+                fxCtx.arc(steerX, jetY - 2, 34, 0, Math.PI * 2);
+                fxCtx.stroke();
+            }
+
+            for (let i = drops.length - 1; i >= 0; i--) {
+                const d = drops[i];
+                d.y += d.vy;
+                const isSh = d.type === "shield";
+                fxCtx.fillStyle = isSh ? "rgba(2, 132, 199, 0.35)" : "rgba(202, 138, 4, 0.35)";
+                fxCtx.strokeStyle = isSh ? "#38bdf8" : "#facc15";
+                fxCtx.lineWidth = 2;
+                fxCtx.beginPath();
+                fxCtx.arc(d.x, d.y, 15, 0, Math.PI * 2);
+                fxCtx.fill();
+                fxCtx.stroke();
+
+                fxCtx.fillStyle = "#fff";
+                fxCtx.font = "900 12px system-ui,sans-serif";
+                fxCtx.textAlign = "center";
+                fxCtx.textBaseline = "middle";
+                fxCtx.fillText(isSh ? "S" : "W", d.x, d.y + 1);
+
+                if (Math.hypot(steerX - d.x, jetY - d.y) < 42) {
+                    if (isSh) shieldMs = 9000;
+                    else boostMs = 8000;
+                    pSave.coins += 20;
+                    savePatch();
+                    drops.splice(i, 1);
+                    continue;
+                }
+                if (d.y > fxCanvas.height + 30) drops.splice(i, 1);
+            }
+        } else {
+            drops = [];
+            shieldMs = 0;
+            boostMs = 0;
+        }
+
+        requestAnimationFrame(fxLoop);
+    }
+    requestAnimationFrame(fxLoop);
+})();
+</script>
+<script>
+(function () {
+    const PATCH_KEY = "jet_strike_supreme_patch_v1";
+    const pSave = {
+        coins: 0,
+        powLv: 1,
+        hasWingPods: false,
+        hasPlasma: false,
+        ownedJets: [0],
+        selectedJet: 0,
+        selectedColor: "slate"
+    };
+
+    try {
+        const raw = JSON.parse(localStorage.getItem(PATCH_KEY) || "null");
+        if (raw && typeof raw === "object") Object.assign(pSave, raw);
+    } catch (e) {}
+
+    function savePatch() {
+        try { localStorage.setItem(PATCH_KEY, JSON.stringify(pSave)); } catch (e) {}
+    }
+
+    const PATCH_JETS = [
+        { id: 0, name: "Falcon", hpAdd: 0, dmgMult: 1.0, cost: 0, scale: 1.0 },
+        { id: 1, name: "Valkyrie", hpAdd: 40, dmgMult: 1.2, cost: 200, scale: 1.12 },
+        { id: 2, name: "Titan", hpAdd: 90, dmgMult: 1.45, cost: 450, scale: 1.22 }
+    ];
+
+    const PATCH_COLORS = [
+        { id: "slate", name: "Slate", hull: "#cbd5e1", wing: "#475569", glow: "#38bdf8" },
+        { id: "crimson", name: "Crimson", hull: "#fca5a5", wing: "#991b1b", glow: "#fb7185" },
+        { id: "arctic", name: "Arctic", hull: "#bae6fd", wing: "#0284c7", glow: "#7dd3fc" },
+        { id: "gold", name: "Gold", hull: "#fef08a", wing: "#ca8a04", glow: "#facc15" }
+    ];
+
+    // Floating Update Hangar Button (always clickable on menu)
+    const openBtn = document.createElement("button");
+    openBtn.type = "button";
+    openBtn.textContent = "🛠️ UPDATE HANGAR";
+    openBtn.style.cssText =
+        "position:fixed;bottom:14px;right:14px;z-index:9999;padding:10px 14px;" +
+        "border-radius:12px;border:1px solid #38bdf8;background:#0f172a;color:#e0f2fe;" +
+        "font-weight:900;font-size:12px;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,0.6);";
+    document.body.appendChild(openBtn);
+
+    // Modal Drawer for Jets, Colors & Weapons
+    const modal = document.createElement("div");
+    modal.style.cssText =
+        "position:fixed;inset:0;z-index:10000;display:none;align-items:center;" +
+        "justify-content:center;padding:14px;background:rgba(3,7,18,0.88);";
+    modal.innerHTML =
+        "<div style='width:100%;max-width:390px;background:#0b162c;border:1px solid #38bdf8;" +
+        "border-radius:16px;padding:16px;color:#f8fafc;font-family:system-ui,sans-serif;'>" +
+            "<div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;'>" +
+                "<b style='font-size:15px;color:#38bdf8;'>SUPREME HANGAR UPDATE</b>" +
+                "<span id='pCoinDisp' style='font-size:13px;font-weight:800;color:#facc15;'>🪙 0</span>" +
+            "</div>" +
+            "<div style='background:#060e1f;border-radius:10px;padding:10px;margin-bottom:10px;'>" +
+                "<div style='font-size:11px;color:#94a3b8;margin-bottom:6px;font-weight:800;'>WEAPONS & AMMO</div>" +
+                "<div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;'>" +
+                    "<span style='font-size:12px;'>Power Lv <b id='pPowLv'>1</b></span>" +
+                    "<button type='button' id='pBuyPow' style='padding:5px 10px;border:none;border-radius:7px;background:#0284c7;color:#fff;font-weight:800;font-size:11px;cursor:pointer;'>🪙 50</button>" +
+                "</div>" +
+                "<div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;'>" +
+                    "<span style='font-size:12px;'>Wing Pods</span>" +
+                    "<button type='button' id='pBuyWing' style='padding:5px 10px;border:none;border-radius:7px;background:#0284c7;color:#fff;font-weight:800;font-size:11px;cursor:pointer;'>🪙 120</button>" +
+                "</div>" +
+                "<div style='display:flex;justify-content:space-between;align-items:center;'>" +
+                    "<span style='font-size:12px;'>Plasma Rounds</span>" +
+                    "<button type='button' id='pBuyPlasma' style='padding:5px 10px;border:none;border-radius:7px;background:#0284c7;color:#fff;font-weight:800;font-size:11px;cursor:pointer;'>🪙 250</button>" +
+                "</div>" +
+            "</div>" +
+            "<div style='background:#060e1f;border-radius:10px;padding:10px;margin-bottom:10px;'>" +
+                "<div style='font-size:11px;color:#94a3b8;margin-bottom:6px;font-weight:800;'>JETS</div>" +
+                "<div id='pJetList' style='display:grid;gap:6px;'></div>" +
+            "</div>" +
+            "<div style='background:#060e1f;border-radius:10px;padding:10px;margin-bottom:12px;'>" +
+                "<div style='font-size:11px;color:#94a3b8;margin-bottom:6px;font-weight:800;'>JET COLOR</div>" +
+                "<div id='pColorList' style='display:grid;grid-template-columns:1fr 1fr;gap:6px;'></div>" +
+            "</div>" +
+            "<button type='button' id='pCloseBtn' style='width:100%;padding:10px;border:none;border-radius:10px;background:#22c55e;color:#04101e;font-weight:900;cursor:pointer;'>DONE</button>" +
+        "</div>";
+    document.body.appendChild(modal);
+
+    // Canvas overlay for random Shield (S) & Weapon Boost (W) drops + visual aura
+    const fxCanvas = document.createElement("canvas");
+    fxCanvas.style.cssText =
+        "position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:8;";
+    document.body.appendChild(fxCanvas);
+    const fxCtx = fxCanvas.getContext("2d");
+
+    function fitFx() {
+        fxCanvas.width = window.innerWidth || 360;
+        fxCanvas.height = window.innerHeight || 640;
+    }
+    window.addEventListener("resize", fitFx);
+    fitFx();
+
+    let drops = [];
+    let shieldMs = 0;
+    let boostMs = 0;
+    let lastDropAt = performance.now();
+    let lastTick = performance.now();
+    let steerX = fxCanvas.width / 2;
+
+    window.addEventListener("pointermove", function (e) {
+        steerX = Math.max(36, Math.min(fxCanvas.width - 36, e.clientX));
+    });
+
+    function refreshHangarUI() {
+        document.getElementById("pCoinDisp").textContent = "🪙 " + pSave.coins;
+        document.getElementById("pPowLv").textContent = pSave.powLv;
+
+        const powCost = pSave.powLv * 50;
+        const powBtn = document.getElementById("pBuyPow");
+        powBtn.textContent = "🪙 " + powCost;
+        powBtn.disabled = pSave.coins < powCost;
+
+        const wingBtn = document.getElementById("pBuyWing");
+        wingBtn.textContent = pSave.hasWingPods ? "ACTIVE" : "🪙 120";
+        wingBtn.disabled = pSave.hasWingPods || pSave.coins < 120;
+
+        const plBtn = document.getElementById("pBuyPlasma");
+        plBtn.textContent = pSave.hasPlasma ? "ACTIVE" : "🪙 250";
+        plBtn.disabled = pSave.hasPlasma || pSave.coins < 250;
+
+        const jetList = document.getElementById("pJetList");
+        jetList.innerHTML = "";
+        PATCH_JETS.forEach(function (j) {
+            const owned = pSave.ownedJets.indexOf(j.id) !== -1;
+            const eq = pSave.selectedJet === j.id;
+            const row = document.createElement("div");
+            row.style.cssText = "display:flex;justify-content:space-between;align-items:center;font-size:12px;";
+            const b = document.createElement("button");
+            b.type = "button";
+            b.style.cssText = "padding:4px 9px;border:none;border-radius:7px;font-weight:800;font-size:11px;cursor:pointer;background:" + (eq ? "#15803d" : "#0284c7") + ";color:#fff;";
+            b.textContent = eq ? "EQUIPPED" : (owned ? "EQUIP" : "🪙 " + j.cost);
+            b.disabled = !eq && !owned && pSave.coins < j.cost;
+            b.onclick = function () {
+                if (owned) {
+                    pSave.selectedJet = j.id;
+                } else if (pSave.coins >= j.cost) {
+                    pSave.coins -= j.cost;
+                    pSave.ownedJets.push(j.id);
+                    pSave.selectedJet = j.id;
+                }
+                savePatch();
+                refreshHangarUI();
+            };
+            row.innerHTML = "<span>" + j.name + " (+" + j.hpAdd + " HP)</span>";
+            row.appendChild(b);
+            jetList.appendChild(row);
+        });
+
+        const colList = document.getElementById("pColorList");
+        colList.innerHTML = "";
+        PATCH_COLORS.forEach(function (c) {
+            const sel = pSave.selectedColor === c.id;
+            const cb = document.createElement("button");
+            cb.type = "button";
+            cb.style.cssText =
+                "display:flex;align-items:center;justify-content:space-between;padding:6px 8px;" +
+                "border-radius:8px;cursor:pointer;font-size:11px;font-weight:800;color:#fff;" +
+                "background:#0f172a;border:1px solid " + (sel ? "#38bdf8" : "rgba(148,163,184,0.25)") + ";";
+            cb.innerHTML = "<span>" + c.name + "</span><span style='width:12px;height:12px;border-radius:3px;background:" + c.glow + ";'></span>";
+            cb.onclick = function () {
+                pSave.selectedColor = c.id;
+                savePatch();
+                refreshHangarUI();
+            };
+            colList.appendChild(cb);
+        });
+    }
+
+    openBtn.addEventListener("click", function () {
+        refreshHangarUI();
+        modal.style.display = "flex";
+    });
+    document.getElementById("pCloseBtn").addEventListener("click", function () {
+        modal.style.display = "none";
+    });
+    document.getElementById("pBuyPow").addEventListener("click", function () {
+        const c = pSave.powLv * 50;
+        if (pSave.coins >= c) { pSave.coins -= c; pSave.powLv++; savePatch(); refreshHangarUI(); }
+    });
+    document.getElementById("pBuyWing").addEventListener("click", function () {
+        if (!pSave.hasWingPods && pSave.coins >= 120) { pSave.coins -= 120; pSave.hasWingPods = true; savePatch(); refreshHangarUI(); }
+    });
+    document.getElementById("pBuyPlasma").addEventListener("click", function () {
+        if (!pSave.hasPlasma && pSave.coins >= 250) { pSave.coins -= 250; pSave.hasPlasma = true; savePatch(); refreshHangarUI(); }
+    });
+
+    function fxLoop(now) {
+        const dt = Math.min(100, now - lastTick);
+        lastTick = now;
+        fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+
+        // Hide floating hangar button during active HUD gameplay
+        const hudEl = document.getElementById("hud");
+        const playing = hudEl && getComputedStyle(hudEl).display !== "none";
+        openBtn.style.display = playing ? "none" : "block";
+
+        if (playing) {
+            if (shieldMs > 0) shieldMs = Math.max(0, shieldMs - dt);
+            if (boostMs > 0) boostMs = Math.max(0, boostMs - dt);
+
+            // Periodic coins + random Shield / Boost drops
+            if (now - lastDropAt > 9000) {
+                lastDropAt = now;
+                pSave.coins += 15;
+                savePatch();
+                drops.push({
+                    type: Math.random() < 0.5 ? "shield" : "boost",
+                    x: 45 + Math.random() * Math.max(40, fxCanvas.width - 90),
+                    y: -25,
+                    vy: 2.4
+                });
+            }
+
+            const jetY = fxCanvas.height - 115;
+            if (shieldMs > 0) {
+                fxCtx.strokeStyle = "rgba(56, 189, 248, 0.85)";
+                fxCtx.fillStyle = "rgba(56, 189, 248, 0.14)";
+                fxCtx.lineWidth = 2.5;
+                fxCtx.beginPath();
+                fxCtx.arc(steerX, jetY - 2, 42, 0, Math.PI * 2);
+                fxCtx.fill();
+                fxCtx.stroke();
+            }
+            if (boostMs > 0) {
+                fxCtx.strokeStyle = "rgba(250, 204, 21, 0.7)";
+                fxCtx.lineWidth = 2;
+                fxCtx.beginPath();
+                fxCtx.arc(steerX, jetY - 2, 34, 0, Math.PI * 2);
+                fxCtx.stroke();
+            }
+
+            for (let i = drops.length - 1; i >= 0; i--) {
+                const d = drops[i];
+                d.y += d.vy;
+                const isSh = d.type === "shield";
+                fxCtx.fillStyle = isSh ? "rgba(2, 132, 199, 0.35)" : "rgba(202, 138, 4, 0.35)";
+                fxCtx.strokeStyle = isSh ? "#38bdf8" : "#facc15";
+                fxCtx.lineWidth = 2;
+                fxCtx.beginPath();
+                fxCtx.arc(d.x, d.y, 15, 0, Math.PI * 2);
+                fxCtx.fill();
+                fxCtx.stroke();
+
+                fxCtx.fillStyle = "#fff";
+                fxCtx.font = "900 12px system-ui,sans-serif";
+                fxCtx.textAlign = "center";
+                fxCtx.textBaseline = "middle";
+                fxCtx.fillText(isSh ? "S" : "W", d.x, d.y + 1);
+
+                if (Math.hypot(steerX - d.x, jetY - d.y) < 42) {
+                    if (isSh) shieldMs = 9000;
+                    else boostMs = 8000;
+                    pSave.coins += 20;
+                    savePatch();
+                    drops.splice(i, 1);
+                    continue;
+                }
+                if (d.y > fxCanvas.height + 30) drops.splice(i, 1);
+            }
+        } else {
+            drops = [];
+            shieldMs = 0;
+            boostMs = 0;
+        }
+
+        requestAnimationFrame(fxLoop);
+    }
+    requestAnimationFrame(fxLoop);
+})();
+</script>
+
 </body>
 </html>
